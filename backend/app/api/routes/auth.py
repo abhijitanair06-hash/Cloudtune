@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,8 +16,10 @@ from app.core.jwt import (
     session_is_active,
 )
 from app.core.passwords import hash_password, verify_password
+from app.core.security_audit import record_security_event
 from app.db.database import get_db
 from app.models.auth_session import UserAuthSession
+from app.models.security_event import SecurityEvent
 from app.models.user import User
 from app.schemas.user import PasswordChange, UserCreate, UserLogin, UserResponse
 
@@ -158,6 +160,14 @@ async def login(
         expires_at=expires_at,
     )
     db.add(auth_session)
+    record_security_event(
+        db,
+        user_id=existing_user.id,
+        event_type="login_success",
+        description="A new login session was created.",
+        device_id=auth_session.device_id,
+        device_name=auth_session.device_name,
+    )
     await db.commit()
 
     access_token = create_access_token(
@@ -223,6 +233,14 @@ async def revoke_auth_session(
 
     target.revoked_at = datetime.now(timezone.utc)
     is_current = session_id == str(current_user["session_id"])
+    record_security_event(
+        db,
+        user_id=int(current_user["user_id"]),
+        event_type="remote_sign_out",
+        description="A login session was remotely signed out.",
+        device_id=target.device_id,
+        device_name=target.device_name,
+    )
     await db.commit()
     if is_current:
         _clear_session_cookie(response)
@@ -250,10 +268,18 @@ async def revoke_other_auth_sessions(
         )
         .values(revoked_at=now)
     )
+    revoked_count = result.rowcount or 0
+    record_security_event(
+        db,
+        user_id=int(current_user["user_id"]),
+        event_type="other_sessions_revoked",
+        description="Other active login sessions were signed out.",
+        details={"revoked_count": revoked_count},
+    )
     await db.commit()
     return {
         "status": "success",
-        "revoked_count": result.rowcount or 0,
+        "revoked_count": revoked_count,
         "current_session_kept": True,
     }
 
@@ -338,6 +364,15 @@ async def change_password(
         .values(revoked_at=now)
     )
     revoked_count = other_result.rowcount or 0
+    record_security_event(
+        db,
+        user_id=user_id,
+        event_type="password_changed",
+        description="The account password was changed and other sessions were signed out.",
+        device_id=current_session.device_id,
+        device_name=current_session.device_name,
+        details={"revoked_count": revoked_count},
+    )
 
     await db.commit()
 
@@ -358,6 +393,32 @@ async def change_password(
     }
 
 
+@router.get("/security-events")
+async def list_security_events(
+    limit: int = Query(default=50, ge=1, le=100),
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return only the current account's recent security activity."""
+    result = await db.execute(
+        select(SecurityEvent)
+        .where(SecurityEvent.user_id == int(current_user["user_id"]))
+        .order_by(SecurityEvent.created_at.desc(), SecurityEvent.id.desc())
+        .limit(limit)
+    )
+    return [
+        {
+            "event_type": event.event_type,
+            "severity": event.severity,
+            "description": event.description,
+            "device_name": event.device_name,
+            "created_at": event.created_at.isoformat() if event.created_at else None,
+            "details": event.details or {},
+        }
+        for event in result.scalars().all()
+    ]
+
+
 @router.post("/logout")
 async def logout(
     response: Response,
@@ -376,6 +437,14 @@ async def logout(
     auth_session = result.scalar_one_or_none()
     if auth_session is not None:
         auth_session.revoked_at = datetime.now(timezone.utc)
+        record_security_event(
+            db,
+            user_id=int(current_user["user_id"]),
+            event_type="logout",
+            description="This browser signed out.",
+            device_id=auth_session.device_id,
+            device_name=auth_session.device_name,
+        )
         await db.commit()
     _clear_session_cookie(response)
     return {"status": "success", "message": "Logged out"}
