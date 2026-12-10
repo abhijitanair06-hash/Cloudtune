@@ -72,7 +72,7 @@ this repository. It replaces the old aspirational Next.js checklist.
 
 ## Current integration sequence
 
-1. Verify multi-device handoff, session revocation and the new dashboard on real Android/desktop browsers.
+1. Verify multi-device handoff, remote sign-out, recommendation feedback and yearly recap in real Android/desktop browsers.
 2. Complete account recovery/password-change and confirm password changes revoke other sessions.
-3. Add recommendation feedback controls and a yearly listening recap.
-4. Deploy only after staging migrations, HTTPS, backups and restore tests pass.
+3. Add an operational security-event audit log and confirm database restore into staging.
+4. Deploy only after migrations, HTTPS, backups and restore tests pass.
