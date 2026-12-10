@@ -35,7 +35,7 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Rename playlists and reorder tracks (feature branch)
 - [x] Include external Listener bookmarks as playlist metadata
 - [ ] Playlist cover selection and custom artwork
-- [ ] Smart playlists based on filters such as genre, year, play count or recently added
+- [x] Smart playlists with dynamic genre, artist, year, play-count, unplayed and recent-play rules
 
 ## 4. Discovery
 
@@ -45,7 +45,8 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Listener for short-clip identification and remembered-lyric search
 - [x] Karaoke / timed lyric highlighting
 - [ ] Better explainability and feedback controls for recommendations
-- [ ] Listening statistics and a personal yearly recap
+- [x] Listening statistics with personal totals, recent plays, rankings and daily trends
+- [ ] Personal yearly recap
 
 ## 5. Accounts and device continuity
 
@@ -71,7 +72,7 @@ this repository. It replaces the old aspirational Next.js checklist.
 
 ## Current integration sequence
 
-1. Verify multi-device handoff and remote sign-out on real Android/desktop browsers.
-2. Add listening statistics and smart playlists on the integrated library and play-event data.
-3. Complete account recovery/password-change and confirm password changes revoke other sessions.
+1. Verify multi-device handoff, session revocation and the new dashboard on real Android/desktop browsers.
+2. Complete account recovery/password-change and confirm password changes revoke other sessions.
+3. Add recommendation feedback controls and a yearly listening recap.
 4. Deploy only after staging migrations, HTTPS, backups and restore tests pass.
