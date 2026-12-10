@@ -46,19 +46,20 @@ def test_database_probe_swallows_provider_error_without_leaking_it():
     assert database.calls == 1
 
 
-def test_storage_configuration_checks_presence_only(monkeypatch):
-    monkeypatch.setenv("SUPABASE_URL", "https://project-ref.supabase.co")
-    monkeypatch.setenv("SUPABASE_KEY", "server-side-placeholder-value")
-
-    assert _storage_configuration_present() is True
-
-    monkeypatch.delenv("SUPABASE_KEY")
-    assert _storage_configuration_present() is False
+def test_storage_configuration_checks_validated_settings_presence_only():
+    assert _storage_configuration_present(
+        "https://project-ref.supabase.co",
+        "server-side-placeholder-value",
+    ) is True
+    assert _storage_configuration_present("", "server-side-placeholder-value") is False
+    assert _storage_configuration_present("https://project-ref.supabase.co", "") is False
 
 
 def test_readiness_returns_ready_only_when_database_and_storage_are_configured(monkeypatch):
-    monkeypatch.setenv("SUPABASE_URL", "https://project-ref.supabase.co")
-    monkeypatch.setenv("SUPABASE_KEY", "server-side-placeholder-value")
+    from app.api.routes import health_readiness
+
+    monkeypatch.setattr(health_readiness.settings, "supabase_url", "https://project-ref.supabase.co")
+    monkeypatch.setattr(health_readiness.settings, "supabase_key", "server-side-placeholder-value")
 
     result = asyncio.run(readiness_probe(db=_FakeDatabase()))
 
@@ -72,8 +73,10 @@ def test_readiness_returns_ready_only_when_database_and_storage_are_configured(m
 
 
 def test_readiness_returns_503_without_required_storage_configuration(monkeypatch):
-    monkeypatch.delenv("SUPABASE_URL", raising=False)
-    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+    from app.api.routes import health_readiness
+
+    monkeypatch.setattr(health_readiness.settings, "supabase_url", "")
+    monkeypatch.setattr(health_readiness.settings, "supabase_key", "")
 
     with pytest.raises(HTTPException) as error:
         asyncio.run(readiness_probe(db=_FakeDatabase()))
@@ -83,8 +86,10 @@ def test_readiness_returns_503_without_required_storage_configuration(monkeypatc
 
 
 def test_readiness_returns_503_when_database_is_unavailable(monkeypatch):
-    monkeypatch.setenv("SUPABASE_URL", "https://project-ref.supabase.co")
-    monkeypatch.setenv("SUPABASE_KEY", "server-side-placeholder-value")
+    from app.api.routes import health_readiness
+
+    monkeypatch.setattr(health_readiness.settings, "supabase_url", "https://project-ref.supabase.co")
+    monkeypatch.setattr(health_readiness.settings, "supabase_key", "server-side-placeholder-value")
 
     with pytest.raises(HTTPException) as error:
         asyncio.run(readiness_probe(db=_FakeDatabase(fail=True)))
