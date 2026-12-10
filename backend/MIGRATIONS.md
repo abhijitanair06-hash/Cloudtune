@@ -42,6 +42,15 @@ compatibility wrapper `python -m app.db.init_db`). No migration in this list
 uploads, deletes or rewrites music objects in Supabase Storage. Take a database
 backup before applying migrations to a live database.
 
+## Disposable PostgreSQL verification
+
+The backend GitHub Actions workflow starts an isolated PostgreSQL service for
+each run, applies `alembic upgrade head`, and verifies that the database is at
+revision `0009_security_events` with the required feature tables and indexes.
+The database is ephemeral and contains no user music or production credentials.
+Locally, the schema integration test runs only when
+`CLOUDTUNE_TEST_DATABASE_URL` is explicitly set to a disposable database.
+
 ## New schema changes
 
 Create a revision instead of editing an applied revision:
