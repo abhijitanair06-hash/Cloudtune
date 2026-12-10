@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.jwt import get_current_user
+from app.core.security_audit import record_security_event
 from app.db.database import get_db
 from app.models.playback_state import PlaybackState
 from app.models.song import Song
@@ -246,6 +247,14 @@ async def claim_playback_state(
     state.version = int(state.version or 1) + 1
     state.updated_at = datetime.now(timezone.utc)
 
+    record_security_event(
+        db,
+        user_id=user_id,
+        event_type="playback_handoff",
+        description="Playback control was handed to another browser.",
+        device_id=device.device_id,
+        device_name=device.device_name,
+    )
     await db.commit()
     await db.refresh(state)
     return _state_payload(state, song)
