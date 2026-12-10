@@ -53,7 +53,8 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Single-account registration bootstrap and login/logout
 - [x] HttpOnly cookie-based browser session
 - [x] Login rate limiting and request-origin checks for cookie-authenticated changes
-- [ ] Account recovery and password-change lifecycle
+- [ ] Email-based account recovery
+- [x] Authenticated password change with current-password verification and other-session revocation
 - [x] Playback-sync device inventory with editable browser names and forget controls
 - [x] Server-backed authentication sessions with per-browser remote sign-out
 - [x] Playback-state handoff foundation with a 45-second lease
