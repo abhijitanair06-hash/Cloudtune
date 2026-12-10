@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 from jose import jwt
+from pydantic import ValidationError
 from starlette.requests import Request
 
 from app.api.routes.auth import _session_payload, router
