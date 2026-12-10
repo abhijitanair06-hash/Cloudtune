@@ -2,7 +2,7 @@ name: CloudTune backend tests
 
 on:
   pull_request:
-    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff, feat/device-inventory, feat/auth-session-management, feat/listening-stats-smart-playlists, feat/recommendation-feedback-yearly-recap, feat/account-password-change, feat/security-audit-log, ci/postgres-migration-verification]
+    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff, feat/device-inventory, feat/auth-session-management, feat/listening-stats-smart-playlists, feat/recommendation-feedback-yearly-recap, feat/account-password-change, feat/security-audit-log, ci/postgres-migration-verification, feat/health-readiness]
     paths:
       - "backend/**"
       - ".github/workflows/backend-tests.yml"
@@ -19,6 +19,8 @@ on:
       - feat/security-audit-log
       - ci/postgres-migration-verification
       - feat/postgres-backup-restore-verification
+      - feat/health-readiness
+      - feat/security-event-retention
     paths:
       - "backend/**"
       - ".github/workflows/backend-tests.yml"
