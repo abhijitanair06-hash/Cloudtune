@@ -43,6 +43,12 @@ def upgrade() -> None:
         ["user_id"],
         unique=False,
     )
+    op.create_index(
+        "uq_smart_playlists_user_name_ci",
+        "smart_playlists",
+        ["user_id", sa.text("lower(name)")],
+        unique=True,
+    )
 
 
 def downgrade() -> None:
