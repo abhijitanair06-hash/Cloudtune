@@ -2,7 +2,7 @@ name: CloudTune Syntax Checks
 
 on:
   pull_request:
-    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff, feat/device-inventory, feat/auth-session-management, feat/listening-stats-smart-playlists, feat/recommendation-feedback-yearly-recap, feat/account-password-change]
+    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff, feat/device-inventory, feat/auth-session-management, feat/listening-stats-smart-playlists, feat/recommendation-feedback-yearly-recap, feat/account-password-change, feat/security-audit-log]
   push:
     branches:
       - main
@@ -14,6 +14,7 @@ on:
       - feat/listening-stats-smart-playlists
       - feat/recommendation-feedback-yearly-recap
       - feat/account-password-change
+      - feat/security-audit-log
       - feat/security-audit-log
 
 jobs:
