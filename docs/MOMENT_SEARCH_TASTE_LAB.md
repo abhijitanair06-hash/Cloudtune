@@ -3,12 +3,12 @@
 This change adds two experimental CloudTune features:
 
 - **Moment Search** indexes lightweight audio features in the browser and searches for other time windows with similar broad sound characteristics.
-- **New for You** ranks unheard CloudTune catalogue tracks using recorded replays, listening time, completions, skips, favorites, artist/genre affinity, catalogue popularity, and co-listening signals.
+- **New for You** ranks unheard tracks using this account's replays, listening time, completions, skips, favorites, artist/genre affinity and explicit recommendation feedback. It does not use global or cross-user listening totals.
 - **Saved Moments** lets a user bookmark a timestamp with a label and optional note.
 
 ## Database setup
 
-The current features use several SQLAlchemy tables, including `audio_profiles`, `saved_moments`, `listening_sessions`, and the cloud library tables. `taste_feedback` remains in the database for compatibility, but the frontend no longer uses Taste Lab.
+The current features use several SQLAlchemy tables, including `audio_profiles`, `saved_moments`, `listening_sessions`, and the cloud library tables. `taste_feedback` remains for the legacy A/B experiment API. New for You feedback is stored separately in `recommendation_feedback`.
 
 From PowerShell, after switching to this branch and syncing the code:
 
@@ -49,15 +49,15 @@ Audio is analysed in the user's browser. CloudTune stores the compact 8-number s
 - This is an **experimental, lightweight sound-similarity** system, not a commercial-grade audio fingerprint engine. Similar-looking feature vectors do not prove that two moments contain the same sound.
 - The analysis currently downloads and decodes a full song in the browser, so index one track at a time. Long/high-resolution files can use significant browser memory and CPU.
 - Search results only come from tracks that have been indexed for the logged-in user's own library.
-- New for You is a transparent heuristic rather than a trained deep-learning model. Recommendations improve as play history and shared-catalogue activity accumulate.
+- New for You is a transparent heuristic rather than a trained deep-learning model. Recommendations improve as this account records more history and explicit feedback.
 - Listening history begins with this update. Earlier play counts were not stored as a complete per-user history, so early recommendations may include tracks the user heard before tracking was added.
 - New for You only recommends tracks already present in the CloudTune database/storage catalogue. It does not import an outside music catalogue; if all catalogue tracks are heard or saved, more tracks must be added.
 - The features use the current song streaming endpoint. They are independent of the future R2 migration, but storage CORS must remain configured so browser-side analysis can fetch audio bytes.
-- This feature uses the existing localStorage login token pattern. Do not expose Supabase or R2 secret credentials to frontend JavaScript.
+- Authentication uses an HttpOnly, server-backed login session. Do not expose Supabase or R2 secret credentials to frontend JavaScript.
 
 ## API endpoints
 
-All endpoints are under `/api/intelligence` and require a bearer token:
+All endpoints are under `/api/intelligence` and require an active CloudTune login session:
 
 - `GET /songs`
 - `POST /profiles`
@@ -71,7 +71,11 @@ Personal Discovery uses the following authenticated endpoints:
 
 - `POST /api/recommendations/listening/start` — records a new listening session.
 - `PUT /api/recommendations/listening/{session_key}` — updates listening time, end position, completion and skip signals.
-- `GET /api/recommendations/for-you` — returns ranked tracks the user has not played or saved.
+- `GET /api/recommendations/for-you` — returns ranked tracks the user has not played, saved or rated.
+- `PUT /api/recommendations/feedback/{song_id}` — save a like/dislike preference.
+- `GET /api/recommendations/feedback` — list recent preferences.
+- `DELETE /api/recommendations/feedback/{song_id}` — undo a preference.
+- `GET /api/statistics/yearly?year=2026` — read a calendar-year recap.
 
 See `docs/PERSONAL_RECOMMENDATIONS.md` for the ranking signals and known limitations.
 
