@@ -19,7 +19,7 @@ from app.core.passwords import hash_password, verify_password
 from app.db.database import get_db
 from app.models.auth_session import UserAuthSession
 from app.models.user import User
-from app.schemas.user import UserCreate, UserLogin, UserResponse
+from app.schemas.user import PasswordChange, UserCreate, UserLogin, UserResponse
 
 
 router = APIRouter(
@@ -255,6 +255,106 @@ async def revoke_other_auth_sessions(
         "status": "success",
         "revoked_count": result.rowcount or 0,
         "current_session_kept": True,
+    }
+
+
+@router.patch("/password")
+@limiter.limit("5/hour")
+async def change_password(
+    request: Request,
+    payload: PasswordChange,
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Change the password, rotate this login and revoke every other session."""
+    user_id = int(current_user["user_id"])
+    current_session_id = str(current_user["session_id"])
+
+    # Lock the account row so simultaneous password changes cannot both win.
+    user_result = await db.execute(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update()
+    )
+    user = user_result.scalar_one_or_none()
+    if user is None:
+        raise HTTPException(status_code=404, detail="CloudTune account not found")
+
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(
+            status_code=403,
+            detail="Current password is incorrect",
+        )
+
+    session_result = await db.execute(
+        select(UserAuthSession)
+        .where(
+            UserAuthSession.session_id == current_session_id,
+            UserAuthSession.user_id == user_id,
+            UserAuthSession.revoked_at.is_(None),
+        )
+        .with_for_update()
+    )
+    current_session = session_result.scalar_one_or_none()
+    if current_session is None or not session_is_active(current_session):
+        raise HTTPException(
+            status_code=401,
+            detail="Your login session has expired. Sign in again.",
+        )
+
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(days=AUTH_SESSION_DAYS)
+    new_session_id = str(uuid4())
+
+    # Keep a revoked record for the old token; issue the browser a new,
+    # independent session ID so replaying the previous cookie no longer works.
+    current_session.revoked_at = now
+    replacement_session = UserAuthSession(
+        session_id=new_session_id,
+        user_id=user_id,
+        device_id=current_session.device_id,
+        device_name=current_session.device_name,
+        user_agent=(request.headers.get("user-agent") or current_session.user_agent or "")[:255],
+        created_at=now,
+        last_seen_at=now,
+        expires_at=expires_at,
+    )
+
+    user.password_hash = hash_password(payload.new_password)
+    db.add(replacement_session)
+
+    # Flush the revocation and replacement before bulk-revoking all remaining
+    # active sessions. This also makes the new session ID available to the DB.
+    await db.flush()
+    other_result = await db.execute(
+        update(UserAuthSession)
+        .where(
+            UserAuthSession.user_id == user_id,
+            UserAuthSession.session_id != new_session_id,
+            UserAuthSession.revoked_at.is_(None),
+            UserAuthSession.expires_at > now,
+        )
+        .values(revoked_at=now)
+    )
+    revoked_count = other_result.rowcount or 0
+
+    await db.commit()
+
+    new_token = create_access_token(
+        data={
+            "sub": str(user.id),
+            "username": user.username,
+            "sid": new_session_id,
+        },
+        expires_at=expires_at,
+    )
+    _set_session_cookie(response, new_token)
+    return {
+        "status": "success",
+        "message": "Password changed. This browser stays signed in.",
+        "revoked_other_sessions_count": revoked_count,
+        "session_expires_at": expires_at.isoformat(),
     }
 
 
