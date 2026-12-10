@@ -35,6 +35,29 @@ then stops playback and returns to the sign-in screen. A currently cached
 signed media URL may remain valid until its own expiry, but the client player
 is also stopped when it observes the revoked session.
 
+## Change password
+
+The Library's **Change Password** form calls `PATCH /api/auth/password` and
+requires the current password plus a new password of at least 12 characters.
+
+On success CloudTune:
+
+1. Verifies the current password against the stored password hash.
+2. Updates the account's password hash.
+3. Revokes the current session ID and creates a replacement session for this
+   same browser, preserving its device label and browser identity.
+4. Revokes every other active login session for the account.
+5. Replaces the current browser's HttpOnly cookie with a token containing the
+   new session ID and a fresh 30-day expiry.
+
+The old token is invalid immediately because its server-side session is
+revoked. The current browser remains signed in, while other browsers receive
+HTTP 401 at their next authenticated API request. Password-change requests are
+rate-limited to five per hour and require an authenticated, active session.
+
+This is an authenticated password change, not email-based account recovery.
+A user who cannot sign in still needs a separate verified recovery process.
+
 ## Migration and compatibility
 
 Apply Alembic revision `0006_auth_sessions` after `0005_user_devices`:
