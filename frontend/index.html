@@ -243,6 +243,21 @@
                     <progress id="storage-usage-progress" max="100" value="0"></progress>
                     <p id="storage-usage-message" class="feature-message" aria-live="polite">Calculating indexed audio and cover sizes…</p>
                 </section>
+                <details id="device-inventory-panel" class="device-inventory-panel">
+                    <summary>
+                        <span><span class="eyebrow">DEVICE SYNC / REGISTERED BROWSERS</span><strong>Devices you use</strong></span>
+                        <span class="device-inventory-summary-action">MANAGE ↘</span>
+                    </summary>
+                    <div class="device-inventory-body">
+                        <div class="device-inventory-heading">
+                            <p class="feature-description">Rename browsers or remove them from playback handoff.</p>
+                            <button id="device-inventory-refresh" class="secondary-feature-button" type="button">↻ REFRESH</button>
+                        </div>
+                        <p id="device-inventory-message" class="feature-message" aria-live="polite">Sign in to view registered browsers.</p>
+                        <div id="device-inventory-list" class="device-inventory-list"></div>
+                        <p class="device-inventory-note">Forgetting a browser stops playback sync only. It does not log that browser out or revoke its CloudTune login session.</p>
+                    </div>
+                </details>
                 <div id="library-list-mount"></div>
                 <details class="upload-details">
                     <summary>＋ ADD MUSIC TO YOUR CRATE</summary>
@@ -489,6 +504,7 @@
     </section>
     <script src="app.js"></script>
     <script src="device-sync.js"></script>
+    <script src="device-management.js"></script>
     <script src="recommendations.js"></script>
     <script src="listener.js"></script>
     <script src="karaoke.js"></script>

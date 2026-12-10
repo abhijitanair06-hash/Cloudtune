@@ -11,6 +11,7 @@ from app.core.jwt import get_current_user
 from app.db.database import get_db
 from app.models.playback_state import PlaybackState
 from app.models.song import Song
+from app.api.routes.devices import require_active_device
 
 
 router = APIRouter(prefix="/api/playback", tags=["Playback Sync"])
@@ -145,6 +146,7 @@ async def save_playback_state(
 ):
     """Renew this device's playback lease and save its current position."""
     user_id = _user_id(current_user)
+    device = await require_active_device(db, user_id, payload.device_id)
     song = await _owned_song(db, payload.song_id, user_id)
     if song is None:
         raise HTTPException(status_code=404, detail="Song not found in your library")
@@ -176,7 +178,7 @@ async def save_playback_state(
         state = PlaybackState(
             user_id=user_id,
             device_id=payload.device_id,
-            device_name=payload.device_name,
+            device_name=device.device_name,
             song_id=payload.song_id,
             position_seconds=payload.position_seconds,
             duration_seconds=payload.duration_seconds,
@@ -189,7 +191,7 @@ async def save_playback_state(
         if state.device_id != payload.device_id or state.song_id != payload.song_id:
             state.version = int(state.version or 1) + 1
         state.device_id = payload.device_id
-        state.device_name = payload.device_name
+        state.device_name = device.device_name
         state.song_id = payload.song_id
         state.position_seconds = payload.position_seconds
         state.duration_seconds = payload.duration_seconds
@@ -217,6 +219,7 @@ async def claim_playback_state(
 ):
     """Atomically transfer the playback lease to this device."""
     user_id = _user_id(current_user)
+    device = await require_active_device(db, user_id, payload.device_id)
     result = await db.execute(
         select(PlaybackState)
         .where(PlaybackState.user_id == user_id)
@@ -238,7 +241,7 @@ async def claim_playback_state(
         )
 
     state.device_id = payload.device_id
-    state.device_name = payload.device_name
+    state.device_name = device.device_name
     state.is_playing = False
     state.version = int(state.version or 1) + 1
     state.updated_at = datetime.now(timezone.utc)

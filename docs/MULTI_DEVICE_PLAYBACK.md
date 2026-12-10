@@ -33,6 +33,27 @@ A `409` response from the heartbeat means a different device currently owns
 the lease. A `409` response from claim means the state changed after the
 handoff prompt was shown; refresh the state and ask the user again.
 
+## Device inventory and scope
+
+The Library's **Devices you use** panel lists browsers registered for playback
+sync, their platform and last-seen timestamp. Device names can be edited.
+
+- `POST /api/devices/register` — register this browser's local sync identity.
+- `GET /api/devices` — list active playback-sync browsers for the account.
+- `PATCH /api/devices/{device_id}` — rename a registered browser.
+- `DELETE /api/devices/{device_id}` — forget a browser from playback sync.
+
+Playback heartbeats and handoff claims now require an active registry entry.
+Forgetting the current playback owner also clears that saved handoff state so
+another browser is not prompted to continue a device the user removed.
+
+**Security boundary:** this is a playback-sync inventory, not authentication
+session revocation. The current browser login uses a stateless HttpOnly access
+cookie; forgetting a browser does not log it out or invalidate its account
+session. Device IDs are local browser identifiers, not cryptographic device
+attestations. A separate server-backed session feature is required before
+CloudTune can offer remote sign-out or strong trusted-device revocation.
+
 ## Apply the migration
 
 From `backend/`, with the virtual environment activated and `.env` set:
@@ -41,8 +62,8 @@ From `backend/`, with the virtual environment activated and `.env` set:
 python -m app.db.init_db
 ```
 
-This applies Alembic revision `0004_playback_state` and leaves existing songs,
-users and listening history in place.
+This applies Alembic revisions `0004_playback_state` and `0005_user_devices`
+and leaves existing songs, users and listening history in place.
 
 ## Manual test
 

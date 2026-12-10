@@ -15,9 +15,9 @@
     const HEARTBEAT_MS = 8000;
     const POLL_MS = 8000;
 
-    function createDeviceId() {
+    function createDeviceId(forceNew = false) {
         try {
-            let id = localStorage.getItem(DEVICE_STORAGE_KEY);
+            let id = forceNew ? null : localStorage.getItem(DEVICE_STORAGE_KEY);
             if (id && /^[A-Za-z0-9_-]{12,64}$/.test(id)) return id;
 
             id = window.crypto && typeof window.crypto.randomUUID === "function"
@@ -38,7 +38,18 @@
         return "Desktop browser";
     }
 
-    const deviceId = createDeviceId();
+    function detectPlatform() {
+        const ua = navigator.userAgent || "";
+        if (/Android/i.test(ua)) return "android";
+        if (/iPad/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return "ipados";
+        if (/iPhone|iPod/i.test(ua)) return "ios";
+        if (/Windows/i.test(ua)) return "windows";
+        if (/Macintosh|Mac OS/i.test(ua)) return "macos";
+        if (/Linux/i.test(ua)) return "linux";
+        return "web";
+    }
+
+    let deviceId = createDeviceId();
     const deviceName = detectDeviceName();
     let knownRemoteState = null;
     let dismissedVersion = null;
@@ -49,6 +60,9 @@
     let started = false;
     let trackAwaitingSuccessfulStart = false;
     let suppressPauseHeartbeatUntil = 0;
+    let deviceRegistered = false;
+    let registrationBlocked = false;
+    let registrationPromise = null;
 
     function player() {
         return window.CloudTunePlayer || null;
@@ -131,10 +145,45 @@
         return data;
     }
 
+    async function ensureDeviceRegistered() {
+        if (deviceRegistered) return true;
+        if (!isAuthenticated() || registrationBlocked) return false;
+        if (registrationPromise) return registrationPromise;
+
+        registrationPromise = (async () => {
+            try {
+                await request("/api/devices/register", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        device_id: deviceId,
+                        device_name: deviceName,
+                        platform: detectPlatform(),
+                    }),
+                });
+                deviceRegistered = true;
+                window.dispatchEvent(new CustomEvent("cloudtune:device-sync-registration", {
+                    detail: { registered: true, message: "This browser is registered for playback sync." },
+                }));
+                return true;
+            } catch (error) {
+                if (error.status === 403) registrationBlocked = true;
+                window.dispatchEvent(new CustomEvent("cloudtune:device-sync-registration", {
+                    detail: { registered: false, message: error.message || "Device sync registration failed." },
+                }));
+                console.warn("CloudTune device registration failed:", error);
+                return false;
+            } finally {
+                registrationPromise = null;
+            }
+        })();
+        return registrationPromise;
+    }
+
     async function pollState() {
         if (!isAuthenticated() || pollInFlight) return;
         pollInFlight = true;
         try {
+            if (!(await ensureDeviceRegistered())) return;
             const state = await request("/api/playback/state");
             if (!state || state.device_id === deviceId) {
                 showRemoteState(null);
@@ -164,6 +213,7 @@
         const now = Date.now();
         lastHeartbeatAt = now;
         try {
+            if (!(await ensureDeviceRegistered())) return;
             await request("/api/playback/state", {
                 method: "PUT",
                 body: JSON.stringify({
@@ -228,6 +278,27 @@
         }
     }
 
+    async function replaceCurrentDeviceIdentity() {
+        if (!isAuthenticated()) throw new Error("Sign in before changing this browser's sync identity.");
+        try {
+            await request("/api/devices/" + encodeURIComponent(deviceId), { method: "DELETE" });
+        } catch (error) {
+            if (error.status !== 404) throw error;
+        }
+        try { localStorage.removeItem(DEVICE_STORAGE_KEY); } catch (_) { /* best effort */ }
+        deviceId = createDeviceId(true);
+        deviceRegistered = false;
+        registrationBlocked = false;
+        if (!(await ensureDeviceRegistered())) {
+            throw new Error("CloudTune could not register the replacement device identity.");
+        }
+        knownRemoteState = null;
+        dismissedVersion = null;
+        await pollState();
+        await sendHeartbeat();
+        return true;
+    }
+
     function start() {
         if (started) return;
         started = true;
@@ -287,6 +358,13 @@
     window.addEventListener("pagehide", () => {
         // Best-effort final heartbeat; browsers may terminate this request.
         if (isAuthenticated()) void sendHeartbeat();
+    });
+
+    window.CloudTuneDeviceSync = Object.freeze({
+        getDeviceId: () => deviceId,
+        getDeviceName: () => deviceName,
+        refresh: () => pollState(),
+        replaceCurrentIdentity: () => replaceCurrentDeviceIdentity(),
     });
 
     if (isAuthenticated()) start();

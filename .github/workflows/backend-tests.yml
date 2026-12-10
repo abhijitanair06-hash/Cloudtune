@@ -11,6 +11,7 @@ on:
       - feature/moment-search-taste-lab
       - feat/device-playback-handoff
       - feat/cloud-playlist-editing
+      - feat/device-inventory
     paths:
       - "backend/**"
       - ".github/workflows/backend-tests.yml"
