@@ -78,6 +78,10 @@
 
     function renderMonthly(items) {
         monthly.replaceChildren();
+        if (!items.length || items.every(item => !Number(item.listening_seconds || 0))) {
+            monthly.appendChild(el("p", "empty-state", "No tracked listening time for this year yet."));
+            return;
+        }
         const maxSeconds = Math.max(1, ...items.map(item => Number(item.listening_seconds || 0)));
         const chart = el("div", "yearly-recap-bars");
         chart.setAttribute("role", "img");
