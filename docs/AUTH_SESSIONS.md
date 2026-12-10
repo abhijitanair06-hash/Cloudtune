@@ -28,6 +28,7 @@ All listed operations except login/registration require an active session.
 - `DELETE /api/auth/sessions/{session_id}` — revoke one of this account's sessions.
 - `POST /api/auth/sessions/revoke-others` — revoke every other active session.
 - `POST /api/auth/logout` — revoke the current session and clear its cookie.
+- `PATCH /api/auth/password` — verify the current password, set a new password, rotate the current session and revoke all other active sessions.
 
 Remote sign-out takes effect server-side immediately. A browser with a revoked
 cookie receives HTTP 401 on its next authenticated API request; the frontend
@@ -82,5 +83,5 @@ revocable session. No existing music, account or library rows are changed.
 - Playback-sync device registration remains separate. Forgetting a browser
   from playback sync does not sign it out; the login-session panel controls
   authentication revocation.
-- The 30-day session has a fixed expiry. Sliding renewal and password-change
-  revocation policy can be added separately once account recovery exists.
+- The 30-day session has a fixed expiry. A successful password change creates a
+  replacement 30-day session for the current browser and revokes all other sessions.
