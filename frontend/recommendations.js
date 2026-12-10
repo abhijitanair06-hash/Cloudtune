@@ -218,10 +218,106 @@ function renderPersonalRecommendations(data) {
             }
         });
 
-        actions.append(play, favorite);
+        const moreLikeThis = document.createElement('button');
+        moreLikeThis.type = 'button';
+        moreLikeThis.className = 'discovery-feedback discovery-feedback-more';
+        moreLikeThis.textContent = '＋ MORE LIKE THIS';
+        moreLikeThis.addEventListener('click', () => {
+            void cloudTuneSaveRecommendationFeedback(track, 'like', moreLikeThis);
+        });
+
+        const notForMe = document.createElement('button');
+        notForMe.type = 'button';
+        notForMe.className = 'discovery-feedback discovery-feedback-less';
+        notForMe.textContent = '− NOT FOR ME';
+        notForMe.addEventListener('click', () => {
+            void cloudTuneSaveRecommendationFeedback(track, 'dislike', notForMe);
+        });
+
+        actions.append(play, favorite, moreLikeThis, notForMe);
         card.appendChild(actions);
         recommendationsList.appendChild(card);
     });
+}
+
+async function cloudTuneSaveRecommendationFeedback(track, sentiment, button) {
+    if (!track || !track.id) return;
+    button.disabled = true;
+    try {
+        await intelligenceRequest('/api/recommendations/feedback/' + encodeURIComponent(track.id), {
+            method: 'PUT',
+            body: JSON.stringify({ sentiment: sentiment })
+        });
+        setFeatureMessage(
+            recommendationsMessage,
+            sentiment === 'like'
+                ? 'Got it. CloudTune will look for more music with similar artist/genre signals.'
+                : 'Got it. This track and similar artist/genre signals will be lowered.',
+            'success'
+        );
+        await loadPersonalRecommendations();
+    } catch (error) {
+        setFeatureMessage(recommendationsMessage, 'Could not save recommendation feedback: ' + error.message, 'error');
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function cloudTuneLoadRecommendationFeedback() {
+    const container = document.getElementById('recommendation-feedback-history');
+    if (!container || !window.CloudTuneAuth?.isAuthenticated()) return;
+
+    try {
+        const rows = await intelligenceRequest('/api/recommendations/feedback?limit=20');
+        container.replaceChildren();
+        if (!Array.isArray(rows) || !rows.length) {
+            const empty = document.createElement('p');
+            empty.className = 'empty-state';
+            empty.textContent = 'No recommendation feedback yet. Use MORE LIKE THIS or NOT FOR ME on a recommendation.';
+            container.appendChild(empty);
+            return;
+        }
+
+        rows.forEach(item => {
+            const row = document.createElement('article');
+            row.className = 'recommendation-feedback-row';
+            const copy = document.createElement('div');
+            copy.className = 'recommendation-feedback-copy';
+            const title = document.createElement('strong');
+            title.textContent = item.title || 'Unknown track';
+            const artist = document.createElement('small');
+            artist.textContent = (item.artist || 'Unknown artist') + ' · '
+                + (item.sentiment === 'like' ? 'MORE LIKE THIS' : 'NOT FOR ME');
+            copy.append(title, artist);
+
+            const undo = document.createElement('button');
+            undo.type = 'button';
+            undo.className = 'recommendation-feedback-undo';
+            undo.textContent = 'UNDO';
+            undo.addEventListener('click', async () => {
+                undo.disabled = true;
+                try {
+                    await intelligenceRequest('/api/recommendations/feedback/' + encodeURIComponent(item.song_id), {
+                        method: 'DELETE'
+                    });
+                    setFeatureMessage(recommendationsMessage, 'Feedback removed. This track can appear in your feed again.', 'success');
+                    await loadPersonalRecommendations();
+                } catch (error) {
+                    setFeatureMessage(recommendationsMessage, 'Could not remove feedback: ' + error.message, 'error');
+                    undo.disabled = false;
+                }
+            });
+            row.append(copy, undo);
+            container.appendChild(row);
+        });
+    } catch (error) {
+        container.replaceChildren();
+        const note = document.createElement('p');
+        note.className = 'empty-state';
+        note.textContent = 'Feedback history could not be loaded right now.';
+        container.appendChild(note);
+        console.warn('Could not load recommendation feedback:', error);
+    }
 }
 
 async function loadPersonalRecommendations() {
@@ -231,6 +327,7 @@ async function loadPersonalRecommendations() {
     try {
         const data = await intelligenceRequest('/api/recommendations/for-you?limit=12');
         renderPersonalRecommendations(data);
+        await cloudTuneLoadRecommendationFeedback();
         setFeatureMessage(recommendationsMessage, data.message || '');
     } catch (error) {
         console.error('Could not load personal recommendations:', error);
