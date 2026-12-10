@@ -59,6 +59,16 @@ rate-limited to five per hour and require an authenticated, active session.
 This is an authenticated password change, not email-based account recovery.
 A user who cannot sign in still needs a separate verified recovery process.
 
+## Security activity
+
+The Library's **Security Activity** panel shows recent account-owned security
+events such as successful logins, logouts, remote sign-outs, password changes,
+playback-sync device changes and cross-device handoffs. The authenticated
+`GET /api/auth/security-events?limit=50` endpoint returns at most 100 events
+for the current user. Event metadata is deliberately limited; it does not
+contain credentials, access tokens, IP addresses or raw request headers.
+See `docs/SECURITY_ACTIVITY.md`.
+
 ## Migration and compatibility
 
 Apply Alembic revision `0006_auth_sessions` after `0005_user_devices`:

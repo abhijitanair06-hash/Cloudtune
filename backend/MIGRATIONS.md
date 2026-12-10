@@ -35,6 +35,7 @@ The current follow-on feature chain includes these ordered revisions:
   after this revision is deployed.
 - `0007_smart_playlists` — saved dynamic Smart Crate rules.
 - `0008_recommendation_feedback` — per-user likes/dislikes for New for You.
+- `0009_security_events` — account-scoped security activity history.
 
 Apply the complete chain in order using `alembic upgrade head` (or the
 compatibility wrapper `python -m app.db.init_db`). No migration in this list

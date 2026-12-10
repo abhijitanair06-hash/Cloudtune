@@ -13,9 +13,14 @@
     const confirmPasswordInput = document.getElementById("password-confirm");
     const passwordSubmit = document.getElementById("password-change-submit");
     const passwordMessage = document.getElementById("password-change-message");
+    const eventPanel = document.getElementById("security-event-panel");
+    const eventList = document.getElementById("security-event-list");
+    const eventMessage = document.getElementById("security-event-message");
+    const eventRefreshButton = document.getElementById("security-event-refresh");
     if (!panel || !list || !message || !refreshButton || !revokeOthersButton
         || !passwordForm || !currentPasswordInput || !newPasswordInput
-        || !confirmPasswordInput || !passwordSubmit || !passwordMessage) return;
+        || !confirmPasswordInput || !passwordSubmit || !passwordMessage
+        || !eventPanel || !eventList || !eventMessage || !eventRefreshButton) return;
 
     let loading = false;
 
@@ -167,6 +172,61 @@
         }
     });
 
+    function renderSecurityEvent(event) {
+        const row = document.createElement("article");
+        row.className = "security-event-item";
+
+        const copy = document.createElement("div");
+        copy.className = "security-event-copy";
+        const heading = document.createElement("div");
+        heading.className = "security-event-title";
+
+        const title = document.createElement("strong");
+        title.textContent = String(event.event_type || "security_event").replaceAll("_", " ").toUpperCase();
+        heading.appendChild(title);
+
+        const severity = document.createElement("span");
+        severity.className = "security-event-severity severity-" + String(event.severity || "info");
+        severity.textContent = String(event.severity || "info").toUpperCase();
+        heading.appendChild(severity);
+
+        const description = document.createElement("p");
+        description.textContent = event.description || "A security-related action occurred.";
+        const meta = document.createElement("small");
+        meta.textContent = formatDate(event.created_at)
+            + (event.device_name ? " · " + event.device_name : "");
+        copy.append(heading, description, meta);
+        row.appendChild(copy);
+        return row;
+    }
+
+    async function refreshSecurityEvents() {
+        if (!window.CloudTuneAuth?.isAuthenticated?.()) {
+            eventList.replaceChildren();
+            eventMessage.textContent = "Sign in to view recent security activity.";
+            return;
+        }
+
+        eventRefreshButton.disabled = true;
+        eventMessage.classList.remove("is-error");
+        eventPanel.setAttribute("aria-busy", "true");
+        try {
+            const events = await request("/api/auth/security-events?limit=50");
+            const items = Array.isArray(events) ? events : [];
+            eventList.replaceChildren();
+            items.forEach(item => eventList.appendChild(renderSecurityEvent(item)));
+            eventMessage.textContent = items.length
+                ? "Showing " + items.length + " recent security event(s)."
+                : "No security events have been recorded yet.";
+        } catch (error) {
+            eventMessage.textContent = error.message || "Could not load security activity.";
+            eventMessage.classList.add("is-error");
+        } finally {
+            eventRefreshButton.disabled = false;
+            eventPanel.removeAttribute("aria-busy");
+        }
+    }
+
     passwordForm.addEventListener("submit", async event => {
         event.preventDefault();
         const currentPassword = currentPasswordInput.value;
@@ -216,12 +276,17 @@
     });
 
     refreshButton.addEventListener("click", refreshSessions);
+    eventRefreshButton.addEventListener("click", refreshSecurityEvents);
     window.addEventListener("cloudtune:login-success", refreshSessions);
+    window.addEventListener("cloudtune:login-success", refreshSecurityEvents);
     window.addEventListener("cloudtune:auth-expired", () => {
         list.replaceChildren();
         revokeOthersButton.disabled = true;
         setMessage("Sign in again to manage login sessions.");
+        eventList.replaceChildren();
+        eventMessage.textContent = "Sign in again to view security activity.";
     });
     window.addEventListener("cloudtune:device-sync-registration", refreshSessions);
     void refreshSessions();
+    void refreshSecurityEvents();
 })();

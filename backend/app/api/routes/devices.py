@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.jwt import get_current_user
+from app.core.security_audit import record_security_event
 from app.db.database import get_db
 from app.models.auth_session import UserAuthSession
 from app.models.playback_state import PlaybackState
@@ -132,6 +133,7 @@ async def register_device(
         .with_for_update()
     )
     device = result.scalar_one_or_none()
+    is_new_device = device is None
     now = datetime.now(timezone.utc)
 
     if device is not None and device.revoked_at is not None:
@@ -157,6 +159,16 @@ async def register_device(
         # Preserve a name the user chose in Device Inventory.
         device.platform = payload.platform
         device.last_seen_at = now
+
+    if is_new_device:
+        record_security_event(
+            db,
+            user_id=user_id,
+            event_type="device_registered",
+            description="A browser was registered for playback sync.",
+            device_id=device.device_id,
+            device_name=device.device_name,
+        )
 
     try:
         await db.commit()
@@ -230,6 +242,14 @@ async def rename_device(
     for auth_session in session_result.scalars().all():
         auth_session.device_name = payload.device_name
 
+    record_security_event(
+        db,
+        user_id=user_id,
+        event_type="device_renamed",
+        description="A playback-sync browser was renamed.",
+        device_id=device.device_id,
+        device_name=device.device_name,
+    )
     await db.commit()
     await db.refresh(device)
     return _device_payload(device)
@@ -270,6 +290,16 @@ async def forget_device(
         # Do not offer a handoff from a browser the user just forgot.
         await db.delete(state)
 
+    record_security_event(
+        db,
+        user_id=user_id,
+        event_type="device_forgotten",
+        severity="warning",
+        description="A browser was removed from playback sync.",
+        device_id=device.device_id,
+        device_name=device.device_name,
+        details={"playback_state_cleared": cleared_playback_state},
+    )
     await db.commit()
     return {
         "status": "success",
