@@ -9,9 +9,10 @@
     const trend = document.getElementById("listening-stats-trend");
     const artists = document.getElementById("listening-stats-artists");
     const tracks = document.getElementById("listening-stats-tracks");
+    const genres = document.getElementById("listening-stats-genres");
     const recent = document.getElementById("listening-stats-recent");
     const period = document.getElementById("listening-stats-period");
-    if (!section || !message || !refreshButton || !metrics || !trend || !artists || !tracks || !recent || !period) return;
+    if (!section || !message || !refreshButton || !metrics || !trend || !artists || !tracks || !genres || !recent || !period) return;
 
     let loading = false;
 
@@ -88,9 +89,9 @@
             const copy = element("div", "listening-stat-item-copy");
             const title = kind === "top-artists"
                 ? item.artist
-                : kind === "top-tracks" ? item.title : item.title;
-            const subtitle = kind === "top-artists"
-                ? item.plays + (item.plays === 1 ? " play" : " plays")
+                : kind === "top-genres" ? item.genre : item.title;
+            const subtitle = kind === "top-artists" || kind === "top-genres"
+                ? item.plays + (item.plays === 1 ? " play" : " plays") + " · " + formatDuration(item.listened_seconds)
                 : (item.artist || "Unknown artist") + " · " + formatDuration(item.listened_seconds);
             copy.append(element("strong", "", title || "Unknown"));
             copy.append(element("small", "", subtitle));
@@ -130,11 +131,14 @@
             metric("LISTENING TIME", Number(summary.listening_hours || 0).toFixed(2) + " HRS", "Tracked playback"),
             metric("PLAY SESSIONS", summary.total_plays || 0, "Recorded plays"),
             metric("TRACKS HEARD", summary.unique_tracks || 0, "Unique tracks"),
-            metric("ARTISTS", summary.unique_artists || 0, "Artists in history")
+            metric("ARTISTS", summary.unique_artists || 0, "Artists in history"),
+            metric("COMPLETION RATE", Math.round(Number(summary.completion_rate || 0) * 100) + "%", (summary.completed_plays || 0) + " completed plays"),
+            metric("SKIP RATE", Math.round(Number(summary.skip_rate || 0) * 100) + "%", (summary.skipped_plays || 0) + " skipped plays")
         );
         renderDailyChart(trend, data.daily || []);
         renderList(artists, data.top_artists || [], "top-artists", "No artist history yet.");
         renderList(tracks, data.top_tracks || [], "top-tracks", "No track history yet.");
+        renderList(genres, data.top_genres || [], "top-genres", "No genre history yet.");
 
         recent.replaceChildren();
         const recentItems = data.recent_plays || [];
@@ -186,6 +190,7 @@
         trend.replaceChildren();
         artists.replaceChildren();
         tracks.replaceChildren();
+        genres.replaceChildren();
         recent.replaceChildren();
         setMessage("Sign in again to view listening statistics.");
     });
