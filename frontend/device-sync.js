@@ -280,7 +280,11 @@
 
     async function replaceCurrentDeviceIdentity() {
         if (!isAuthenticated()) throw new Error("Sign in before changing this browser's sync identity.");
-        await request("/api/devices/" + encodeURIComponent(deviceId), { method: "DELETE" });
+        try {
+            await request("/api/devices/" + encodeURIComponent(deviceId), { method: "DELETE" });
+        } catch (error) {
+            if (error.status !== 404) throw error;
+        }
         try { localStorage.removeItem(DEVICE_STORAGE_KEY); } catch (_) { /* best effort */ }
         deviceId = createDeviceId(true);
         deviceRegistered = false;
