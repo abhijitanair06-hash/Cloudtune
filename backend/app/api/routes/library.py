@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +15,31 @@ router = APIRouter(prefix="/api/library", tags=["Cloud Library"])
 
 class PlaylistCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, value: str) -> str:
+        cleaned = " ".join(value.split())
+        if not cleaned:
+            raise ValueError("Playlist name cannot be blank")
+        return cleaned
+
+
+class PlaylistRename(PlaylistCreate):
+    pass
+
+
+class PlaylistOrder(BaseModel):
+    song_ids: list[int] = Field(max_length=1000)
+
+    @field_validator("song_ids")
+    @classmethod
+    def validate_song_ids(cls, value: list[int]) -> list[int]:
+        if any(song_id <= 0 for song_id in value):
+            raise ValueError("Song IDs must be positive integers")
+        if len(value) != len(set(value)):
+            raise ValueError("A playlist cannot contain duplicate song IDs")
+        return value
 
 
 def _current_user_id(current_user: dict) -> int:
@@ -210,6 +235,75 @@ async def create_playlist(
     await db.commit()
     await db.refresh(playlist)
     return await _playlist_payload(db, playlist)
+
+
+@router.patch("/playlists/{playlist_id}")
+async def rename_playlist(
+    playlist_id: int,
+    payload: PlaylistRename,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = _current_user_id(current_user)
+    playlist = await _owned_playlist(db, playlist_id, user_id)
+    name = payload.name
+
+    duplicate = await db.execute(
+        select(UserPlaylist).where(
+            UserPlaylist.user_id == user_id,
+            UserPlaylist.id != playlist.id,
+            func.lower(UserPlaylist.name) == name.lower(),
+        )
+    )
+    if duplicate.scalar_one_or_none() is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="You already have a playlist with that name",
+        )
+
+    playlist.name = name
+    await db.commit()
+    await db.refresh(playlist)
+    return await _playlist_payload(db, playlist)
+
+
+@router.put("/playlists/{playlist_id}/tracks/order")
+async def reorder_playlist_tracks(
+    playlist_id: int,
+    payload: PlaylistOrder,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Replace the order only when the submitted IDs are an exact permutation."""
+    user_id = _current_user_id(current_user)
+    playlist = await _owned_playlist(db, playlist_id, user_id)
+
+    result = await db.execute(
+        select(PlaylistTrack)
+        .where(PlaylistTrack.playlist_id == playlist.id)
+        .order_by(PlaylistTrack.position, PlaylistTrack.id)
+        .with_for_update()
+    )
+    tracks = result.scalars().all()
+    current_ids = [int(track.song_id) for track in tracks]
+    requested_ids = payload.song_ids
+
+    if len(requested_ids) != len(current_ids) or set(requested_ids) != set(current_ids):
+        raise HTTPException(
+            status_code=409,
+            detail="Playlist changed. Refresh it before saving a new order.",
+        )
+
+    tracks_by_song_id = {int(track.song_id): track for track in tracks}
+    for position, song_id in enumerate(requested_ids):
+        tracks_by_song_id[song_id].position = position
+
+    await db.commit()
+    return {
+        "status": "success",
+        "playlist_id": playlist.id,
+        "song_ids": requested_ids,
+    }
 
 
 @router.delete("/playlists/{playlist_id}")
