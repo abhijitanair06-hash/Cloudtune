@@ -7,7 +7,15 @@
     const message = document.getElementById("auth-session-message");
     const refreshButton = document.getElementById("auth-session-refresh");
     const revokeOthersButton = document.getElementById("auth-session-revoke-others");
-    if (!panel || !list || !message || !refreshButton || !revokeOthersButton) return;
+    const passwordForm = document.getElementById("password-change-form");
+    const currentPasswordInput = document.getElementById("password-current");
+    const newPasswordInput = document.getElementById("password-new");
+    const confirmPasswordInput = document.getElementById("password-confirm");
+    const passwordSubmit = document.getElementById("password-change-submit");
+    const passwordMessage = document.getElementById("password-change-message");
+    if (!panel || !list || !message || !refreshButton || !revokeOthersButton
+        || !passwordForm || !currentPasswordInput || !newPasswordInput
+        || !confirmPasswordInput || !passwordSubmit || !passwordMessage) return;
 
     let loading = false;
 
@@ -156,6 +164,54 @@
             await refreshSessions();
         } catch (error) {
             setMessage(error.message || "Could not revoke other sessions.", true);
+        }
+    });
+
+    passwordForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const currentPassword = currentPasswordInput.value;
+        const newPassword = newPasswordInput.value;
+        const confirmPassword = confirmPasswordInput.value;
+
+        passwordMessage.textContent = "";
+        passwordMessage.classList.remove("is-error");
+
+        if (newPassword.length < 12) {
+            passwordMessage.textContent = "Use at least 12 characters for the new password.";
+            passwordMessage.classList.add("is-error");
+            newPasswordInput.focus();
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            passwordMessage.textContent = "The new passwords do not match.";
+            passwordMessage.classList.add("is-error");
+            confirmPasswordInput.focus();
+            return;
+        }
+
+        if (!window.confirm("Change your CloudTune password and sign out every other browser?")) return;
+
+        passwordSubmit.disabled = true;
+        passwordSubmit.textContent = "UPDATING…";
+        try {
+            const result = await request("/api/auth/password", {
+                method: "PATCH",
+                body: JSON.stringify({
+                    current_password: currentPassword,
+                    new_password: newPassword,
+                }),
+            });
+            passwordForm.reset();
+            passwordMessage.textContent =
+                "Password updated. " + Number(result.revoked_other_sessions_count || 0)
+                + " other session(s) signed out. This browser stays signed in.";
+            await refreshSessions();
+        } catch (error) {
+            passwordMessage.textContent = error.message || "Could not change the password.";
+            passwordMessage.classList.add("is-error");
+        } finally {
+            passwordSubmit.disabled = false;
+            passwordSubmit.textContent = "UPDATE PASSWORD ↗";
         }
     });
 
