@@ -67,3 +67,5 @@ if context.is_offline_mode():
     run_migrations_offline()
 else:
     asyncio.run(run_migrations_online())
+
+from app.models.auth_session import UserAuthSession  # noqa: F401
