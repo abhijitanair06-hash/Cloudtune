@@ -10,6 +10,7 @@ from app.core.limiter import limiter
 from app.core.jwt import ACCESS_TOKEN_COOKIE
 
 from app.api.routes.health import router as health_router
+from app.api.routes.health_readiness import router as health_readiness_router
 from app.api.routes.security import router as security_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.users import router as users_router
@@ -102,6 +103,7 @@ app.add_exception_handler(
 # ============================================================
 
 app.include_router(health_router)
+app.include_router(health_readiness_router)
 app.include_router(security_router)
 app.include_router(auth_router)
 app.include_router(users_router)
