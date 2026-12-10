@@ -9,6 +9,11 @@ Supabase Storage objects are never touched.
 """
 import argparse
 import asyncio
+from pathlib import Path
+import sys
+
+# Allow direct invocation as `python scripts/prune_security_events.py` from backend/.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy import delete, func, select
 
