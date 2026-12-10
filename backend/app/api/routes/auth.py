@@ -1,16 +1,23 @@
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.limiter import limiter
 from app.core.jwt import (
     ACCESS_TOKEN_COOKIE,
-    ACCESS_TOKEN_EXPIRE_MINUTES,
+    AUTH_SESSION_DAYS,
+    AUTH_SESSION_MAX_AGE_SECONDS,
     create_access_token,
+    get_current_user,
+    session_is_active,
 )
 from app.core.passwords import hash_password, verify_password
 from app.db.database import get_db
+from app.models.auth_session import UserAuthSession
 from app.models.user import User
 from app.schemas.user import UserCreate, UserLogin, UserResponse
 
@@ -32,9 +39,48 @@ def _set_session_cookie(response: Response, token: str) -> None:
         httponly=True,
         secure=_cookie_is_secure(),
         samesite="strict",
-        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        max_age=AUTH_SESSION_MAX_AGE_SECONDS,
         path="/",
     )
+
+
+def _clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(
+        key=ACCESS_TOKEN_COOKIE,
+        httponly=True,
+        secure=_cookie_is_secure(),
+        samesite="strict",
+        path="/",
+    )
+
+
+def _device_label(user_agent: str) -> str:
+    ua = (user_agent or "").lower()
+    if "ipad" in ua or ("macintosh" in ua and "mobile" in ua):
+        return "iPad"
+    if "iphone" in ua or "ipod" in ua:
+        return "iPhone"
+    if "android" in ua:
+        return "Android phone" if "mobile" in ua else "Android tablet"
+    if "windows" in ua:
+        return "Windows browser"
+    if "mac os" in ua or "macintosh" in ua:
+        return "Mac browser"
+    if "linux" in ua:
+        return "Linux browser"
+    return "Web browser"
+
+
+def _session_payload(auth_session: UserAuthSession, current_session_id: str) -> dict:
+    return {
+        "session_id": auth_session.session_id,
+        "device_id": auth_session.device_id,
+        "device_name": auth_session.device_name,
+        "created_at": auth_session.created_at.isoformat() if auth_session.created_at else None,
+        "last_seen_at": auth_session.last_seen_at.isoformat() if auth_session.last_seen_at else None,
+        "expires_at": auth_session.expires_at.isoformat() if auth_session.expires_at else None,
+        "is_current": auth_session.session_id == current_session_id,
+    }
 
 
 @router.post("/register", response_model=UserResponse)
@@ -97,11 +143,30 @@ async def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(days=AUTH_SESSION_DAYS)
+    session_id = str(uuid4())
+    user_agent = (request.headers.get("user-agent") or "")[:255]
+    auth_session = UserAuthSession(
+        session_id=session_id,
+        user_id=existing_user.id,
+        device_id=user.device_id,
+        device_name=user.device_name or _device_label(user_agent),
+        user_agent=user_agent,
+        created_at=now,
+        last_seen_at=now,
+        expires_at=expires_at,
+    )
+    db.add(auth_session)
+    await db.commit()
+
     access_token = create_access_token(
         data={
             "sub": str(existing_user.id),
             "username": existing_user.username,
-        }
+            "sid": session_id,
+        },
+        expires_at=expires_at,
     )
     _set_session_cookie(response, access_token)
     # Do not expose the JWT to frontend JavaScript. The browser stores it as
@@ -111,16 +176,106 @@ async def login(
         "message": "Login successful",
         "user_id": existing_user.id,
         "username": existing_user.username,
+        "session_expires_at": expires_at.isoformat(),
+    }
+
+
+@router.get("/sessions")
+async def list_auth_sessions(
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    now = datetime.now(timezone.utc)
+    result = await db.execute(
+        select(UserAuthSession)
+        .where(
+            UserAuthSession.user_id == int(current_user["user_id"]),
+            UserAuthSession.revoked_at.is_(None),
+            UserAuthSession.expires_at > now,
+        )
+        .order_by(UserAuthSession.last_seen_at.desc(), UserAuthSession.id.desc())
+    )
+    return [
+        _session_payload(item, str(current_user["session_id"]))
+        for item in result.scalars().all()
+    ]
+
+
+@router.delete("/sessions/{session_id}")
+async def revoke_auth_session(
+    session_id: str,
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(UserAuthSession)
+        .where(
+            UserAuthSession.session_id == session_id,
+            UserAuthSession.user_id == int(current_user["user_id"]),
+            UserAuthSession.revoked_at.is_(None),
+        )
+        .with_for_update()
+    )
+    target = result.scalar_one_or_none()
+    if target is None or not session_is_active(target):
+        raise HTTPException(status_code=404, detail="Active login session not found")
+
+    target.revoked_at = datetime.now(timezone.utc)
+    is_current = session_id == str(current_user["session_id"])
+    await db.commit()
+    if is_current:
+        _clear_session_cookie(response)
+    return {
+        "status": "success",
+        "revoked": True,
+        "session_id": session_id,
+        "signed_out_current": is_current,
+    }
+
+
+@router.post("/sessions/revoke-others")
+async def revoke_other_auth_sessions(
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    now = datetime.now(timezone.utc)
+    result = await db.execute(
+        update(UserAuthSession)
+        .where(
+            UserAuthSession.user_id == int(current_user["user_id"]),
+            UserAuthSession.session_id != str(current_user["session_id"]),
+            UserAuthSession.revoked_at.is_(None),
+            UserAuthSession.expires_at > now,
+        )
+        .values(revoked_at=now)
+    )
+    await db.commit()
+    return {
+        "status": "success",
+        "revoked_count": result.rowcount or 0,
+        "current_session_kept": True,
     }
 
 
 @router.post("/logout")
-async def logout(response: Response):
-    response.delete_cookie(
-        key=ACCESS_TOKEN_COOKIE,
-        httponly=True,
-        secure=_cookie_is_secure(),
-        samesite="strict",
-        path="/",
+async def logout(
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(UserAuthSession)
+        .where(
+            UserAuthSession.session_id == str(current_user["session_id"]),
+            UserAuthSession.user_id == int(current_user["user_id"]),
+            UserAuthSession.revoked_at.is_(None),
+        )
+        .with_for_update()
     )
+    auth_session = result.scalar_one_or_none()
+    if auth_session is not None:
+        auth_session.revoked_at = datetime.now(timezone.utc)
+        await db.commit()
+    _clear_session_cookie(response)
     return {"status": "success", "message": "Logged out"}
