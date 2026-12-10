@@ -1871,3 +1871,309 @@ button:disabled { opacity: .5; cursor: wait; }
     .auth-session-item { align-items: stretch; flex-direction: column; }
     .auth-session-actions { justify-content: flex-end; }
 }
+
+
+/* Personal listening archive: compact metrics, daily activity and rankings. */
+.listening-stats-section {
+    margin: 34px 0 10px;
+    padding: 18px;
+    border: var(--line);
+    box-shadow: var(--shadow);
+    background: var(--paper-light);
+}
+.listening-stats-heading { align-items: center; margin-top: 0; }
+.listening-stats-heading h2 { margin: 0; font-size: 17px; font-weight: 950; }
+.listening-stats-heading .eyebrow { margin-bottom: 5px; color: var(--orange); }
+.listening-stats-controls { display: flex; align-items: end; gap: 7px; }
+.listening-stats-controls label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font: 900 8px "Courier New", monospace;
+}
+.listening-stats-controls select {
+    min-height: 29px;
+    padding: 5px 7px;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 9px "Courier New", monospace;
+}
+.listening-stats-controls button { min-height: 29px; margin: 0; }
+#listening-stats-message {
+    min-height: 14px;
+    margin: 8px 0 12px;
+    color: var(--muted);
+    font: 9px/1.5 "Courier New", monospace;
+}
+#listening-stats-message.is-error { color: #9c3324; }
+.listening-stats-metrics {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 8px;
+}
+.listening-stat-metric {
+    min-width: 0;
+    padding: 11px;
+    border: 1px solid var(--ink);
+    background: #fffbed;
+}
+.listening-stat-label {
+    display: block;
+    color: var(--muted);
+    font: 900 8px "Courier New", monospace;
+    letter-spacing: .5px;
+}
+.listening-stat-value {
+    display: block;
+    margin: 6px 0 3px;
+    font-size: 21px;
+    line-height: 1.05;
+    font-weight: 950;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.listening-stat-note { color: var(--muted); font: 8px "Courier New", monospace; }
+.listening-stats-trend-panel { margin-top: 12px; padding: 0 10px 9px; border: 1px solid var(--ink); }
+.listening-stats-trend-panel .section-heading { margin: 12px 0 8px; }
+.listening-stats-trend {
+    min-height: 112px;
+    overflow-x: auto;
+    padding: 4px 2px 0;
+}
+.listening-stat-bars {
+    display: flex;
+    align-items: end;
+    gap: 5px;
+    min-width: 100%;
+    height: 100px;
+}
+.listening-stat-day {
+    display: flex;
+    flex: 1 0 10px;
+    min-width: 8px;
+    height: 100%;
+    flex-direction: column;
+    justify-content: end;
+    align-items: center;
+    gap: 4px;
+}
+.listening-stat-bar-wrap {
+    display: flex;
+    align-items: end;
+    width: min(100%,18px);
+    height: 78px;
+    border-bottom: 1px solid var(--ink);
+}
+.listening-stat-bar-fill {
+    width: 100%;
+    min-height: 2px;
+    background: var(--orange);
+    border: 1px solid var(--ink);
+}
+.listening-stat-day small { color: var(--muted); font: 7px "Courier New", monospace; }
+.listening-stats-columns {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+}
+.listening-stats-list-panel { min-width: 0; margin-top: 10px; }
+.listening-stats-list-panel .section-heading { margin: 10px 0 7px; }
+.listening-stat-list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.listening-stat-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 7px 8px;
+    border: 1px solid rgba(16,15,11,.45);
+    background: #fffbed;
+}
+.listening-stat-rank {
+    flex: 0 0 22px;
+    color: var(--orange);
+    font: 900 9px "Courier New", monospace;
+}
+.listening-stat-item-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.listening-stat-item-copy strong {
+    overflow: hidden;
+    font-size: 9px;
+    font-weight: 900;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.listening-stat-item-copy small { overflow: hidden; color: var(--muted); font: 8px "Courier New", monospace; text-overflow: ellipsis; white-space: nowrap; }
+.recent-plays .listening-stat-row { padding: 7px 8px; }
+@media (max-width: 700px) {
+    .listening-stats-section { padding: 11px; }
+    .listening-stats-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .listening-stats-columns { grid-template-columns: minmax(0,1fr); gap: 0; }
+}
+@media (max-width: 450px) {
+    .listening-stats-heading { align-items: flex-start; flex-direction: column; }
+    .listening-stats-controls { width: 100%; }
+    .listening-stats-controls label { flex: 1; }
+    .listening-stats-controls select { width: 100%; }
+    .listening-stats-controls button { flex: 0 0 auto; }
+}
+
+
+/* Dynamic smart crates. */
+.smart-playlists-section {
+    margin: 22px 0 30px;
+    padding: 14px;
+    border: var(--line);
+    box-shadow: var(--shadow);
+    background: var(--paper-light);
+}
+.smart-playlists-heading { align-items: center; margin: 0 0 7px; }
+.smart-playlists-heading .eyebrow { margin: 0 0 4px; color: var(--orange); }
+.smart-playlists-heading h3 { margin: 0; font-size: 14px; font-weight: 950; }
+.smart-playlists-heading button { min-height: 29px; margin: 0; }
+.smart-playlists-section > .feature-description {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font: 9px/1.6 "Courier New", monospace;
+}
+.smart-playlist-builder {
+    border: 1px solid var(--ink);
+    background: #fffbed;
+}
+.smart-playlist-builder > summary {
+    padding: 10px 11px;
+    cursor: pointer;
+    font: 900 9px "Courier New", monospace;
+    letter-spacing: .5px;
+}
+.smart-playlist-form {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 9px;
+    padding: 12px;
+    border-top: 1px solid var(--ink);
+}
+.smart-playlist-form label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--muted);
+    font: 900 8px "Courier New", monospace;
+}
+.smart-playlist-form input,
+.smart-playlist-form select {
+    width: 100%;
+    min-width: 0;
+    min-height: 32px;
+    padding: 6px 7px;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 10px "Courier New", monospace;
+}
+.smart-playlist-form .smart-playlist-name-field { grid-column: span 2; }
+.smart-playlist-form .smart-playlist-unplayed {
+    display: flex;
+    grid-column: span 2;
+    flex-direction: row;
+    align-items: center;
+    align-self: end;
+    min-height: 32px;
+    padding: 7px;
+    border: 1px dashed var(--ink);
+    color: var(--ink);
+}
+.smart-playlist-unplayed input { width: 15px; min-height: 15px; accent-color: var(--orange); }
+.smart-playlist-form input:disabled,
+.smart-playlist-form select:disabled { opacity: .45; cursor: not-allowed; }
+#smart-playlist-create {
+    display: block;
+    min-height: 34px;
+    margin: 0 12px 12px;
+}
+#smart-playlist-message {
+    min-height: 14px;
+    margin: 10px 0;
+    font: 9px/1.5 "Courier New", monospace;
+}
+#smart-playlist-message.is-error { color: #9c3324; }
+.smart-playlist-list { display: grid; gap: 7px; }
+.smart-playlist-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--ink);
+    background: #fffbed;
+}
+.smart-playlist-card-copy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.smart-playlist-card-copy strong { font-size: 10px; font-weight: 950; overflow-wrap: anywhere; }
+.smart-playlist-card-copy small {
+    color: var(--muted);
+    font: 8px/1.5 "Courier New", monospace;
+    overflow-wrap: anywhere;
+}
+.smart-playlist-card-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.smart-playlist-card-actions button {
+    min-height: 28px;
+    margin: 0;
+    padding: 5px 8px;
+    font: 900 8px "Courier New", monospace;
+}
+.smart-playlist-delete {
+    border: 1px solid var(--ink);
+    background: #f0c2b2;
+}
+.smart-playlist-detail {
+    margin-top: 14px;
+    padding-top: 6px;
+    border-top: 1px solid var(--ink);
+}
+.smart-playlist-detail[hidden] { display: none; }
+.smart-playlist-detail-heading { align-items: center; margin: 10px 0 5px; }
+.smart-playlist-detail-heading h3 { margin: 0; font-size: 13px; font-weight: 950; }
+.smart-playlist-detail-heading .eyebrow { margin: 0 0 4px; color: var(--orange); }
+.smart-playlist-detail-heading button { min-height: 27px; margin: 0; }
+.smart-playlist-rule-summary {
+    margin: 0 0 8px;
+    color: var(--muted);
+    font: 8px/1.5 "Courier New", monospace;
+    overflow-wrap: anywhere;
+}
+.smart-playlist-track-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.smart-playlist-track-row {
+    display: grid;
+    grid-template-columns: 22px minmax(0,1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 7px;
+    border: 1px solid rgba(16,15,11,.45);
+    background: #fffbed;
+}
+.smart-playlist-track-number { color: var(--orange); font: 900 8px "Courier New", monospace; }
+.smart-playlist-track-copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.smart-playlist-track-copy strong { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.smart-playlist-track-copy small { color: var(--muted); font: 8px "Courier New", monospace; }
+.smart-playlist-track-row button { min-height: 26px; margin: 0; padding: 4px 7px; font: 900 8px "Courier New", monospace; }
+@media (max-width: 700px) {
+    .smart-playlist-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .smart-playlist-form .smart-playlist-name-field,
+    .smart-playlist-form .smart-playlist-unplayed { grid-column: span 2; }
+}
+@media (max-width: 450px) {
+    .smart-playlists-section { padding: 10px; }
+    .smart-playlists-heading { align-items: flex-start; flex-direction: column; }
+    .smart-playlists-heading button { width: 100%; }
+    .smart-playlist-card { align-items: flex-start; flex-direction: column; }
+    .smart-playlist-card-actions { width: 100%; }
+    .smart-playlist-card-actions button { flex: 1; }
+}
