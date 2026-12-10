@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 from jose import jwt
+from pydantic import ValidationError
 from starlette.requests import Request
 
 from app.api.routes.auth import _session_payload, router
@@ -17,7 +18,7 @@ from app.core.jwt import (
     session_is_active,
 )
 from app.models.auth_session import UserAuthSession
-from app.schemas.user import UserLogin
+from app.schemas.user import PasswordChange, UserLogin
 
 
 def test_login_schema_accepts_and_validates_browser_identity():
@@ -179,6 +180,41 @@ def test_auth_dependency_rejects_legacy_stateless_tokens():
 
     assert error.value.status_code == 401
     assert "sign in again" in error.value.detail.lower()
+
+
+
+def test_password_change_requires_a_different_strong_password():
+    payload = PasswordChange(
+        current_password="old-password-123",
+        new_password="new-password-456",
+    )
+
+    assert payload.new_password == "new-password-456"
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"current_password": "", "new_password": "new-password-456"},
+        {"current_password": "old-password-123", "new_password": "short"},
+        {"current_password": "old-password-123", "new_password": "            "},
+        {"current_password": "same-password-123", "new_password": "same-password-123"},
+        {"current_password": "old-password-123", "new_password": "x" * 129},
+    ],
+)
+def test_password_change_rejects_invalid_or_reused_passwords(values):
+    with pytest.raises(ValidationError):
+        PasswordChange(**values)
+
+
+def test_auth_router_exposes_authenticated_password_change():
+    registered = {
+        (route.path, method)
+        for route in router.routes
+        for method in (route.methods or set())
+    }
+
+    assert ("/api/auth/password", "PATCH") in registered
 
 
 def test_auth_router_exposes_session_management_routes():

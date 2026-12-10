@@ -2390,3 +2390,73 @@ button:disabled { opacity: .5; cursor: wait; }
     .yearly-recap-controls button { flex: 0 0 auto; }
     .discovery-actions button { font-size: 7px; }
 }
+
+
+/* Signed-in password rotation and remote session revocation. */
+.password-change-section {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ink);
+}
+.password-change-section > .section-heading { margin: 0 0 5px; }
+.password-change-description,
+.password-change-note {
+    margin: 6px 0 10px;
+    color: var(--muted);
+    font: 8px/1.6 "Courier New", monospace;
+}
+.password-change-form {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 9px;
+    padding: 10px;
+    border: 1px solid var(--ink);
+    background: #fffbed;
+}
+.password-change-form label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--muted);
+    font: 900 8px "Courier New", monospace;
+}
+.password-change-form input {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    padding: 7px 8px;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 10px "Courier New", monospace;
+}
+.password-change-form input:focus {
+    outline: 2px solid var(--orange);
+    outline-offset: 1px;
+}
+.password-change-submit-row {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 10px;
+}
+.password-change-submit-row .primary-feature-button {
+    flex: 0 0 auto;
+    min-height: 32px;
+    margin: 0;
+    padding: 6px 10px;
+    font: 900 8px "Courier New", monospace;
+}
+#password-change-message {
+    min-height: 14px;
+    margin: 0;
+    font: 8px/1.5 "Courier New", monospace;
+}
+#password-change-message.is-error { color: #9c3324; }
+#password-change-submit:disabled { opacity: .5; cursor: wait; }
+@media (max-width: 650px) {
+    .password-change-form { grid-template-columns: minmax(0,1fr); }
+    .password-change-submit-row { align-items: flex-start; flex-direction: column; }
+}
