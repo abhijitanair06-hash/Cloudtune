@@ -42,6 +42,36 @@ compatibility wrapper `python -m app.db.init_db`). No migration in this list
 uploads, deletes or rewrites music objects in Supabase Storage. Take a database
 backup before applying migrations to a live database.
 
+## Disposable PostgreSQL verification
+
+The backend GitHub Actions workflow starts an isolated PostgreSQL service for
+each run, applies `alembic upgrade head`, and verifies that the database is at
+revision `0009_security_events` with the required feature tables and indexes.
+The database is ephemeral and contains no user music or production credentials.
+Locally, the schema integration test runs only when
+`CLOUDTUNE_TEST_DATABASE_URL` is explicitly set to a disposable database.
+
+## PostgreSQL backup and restore rehearsal
+
+Create a private, checksummed custom-format backup with
+`bash scripts/backup_postgres.sh` from `backend/`. Configure
+`SOURCE_DATABASE_URL` (or `DATABASE_URL`) and optionally `BACKUP_DIR`,
+`BACKUP_RETENTION_DAYS`, and `PG_DUMP_DATABASE_URL`. The script verifies
+the archive and writes a matching SHA-256 file.
+
+To restore, pre-create a separate empty PostgreSQL database, then set
+`BACKUP_FILE`, `SOURCE_DATABASE_URL`, `RESTORE_DATABASE_URL`, and
+`RESTORE_CONFIRM=RESTORE_TO_DISPOSABLE_DATABASE` before running
+`bash scripts/restore_postgres.sh`. The restore script checks the checksum,
+refuses the source database and non-empty targets, restores the custom archive,
+and verifies the Alembic head. Keep backups private, preferably encrypted at
+rest, outside Git and outside the public web root. Rehearse restores in staging
+before relying on a backup for recovery.
+
+GitHub Actions performs this rehearsal against a second ephemeral database,
+inserts a harmless marker row, restores the dump and confirms both the schema
+revision and marker survived. This does not access a hosted or production DB.
+
 ## New schema changes
 
 Create a revision instead of editing an applied revision:

@@ -2,7 +2,7 @@ name: CloudTune Syntax Checks
 
 on:
   pull_request:
-    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff, feat/device-inventory, feat/auth-session-management, feat/listening-stats-smart-playlists, feat/recommendation-feedback-yearly-recap, feat/account-password-change, feat/security-audit-log]
+    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff, feat/device-inventory, feat/auth-session-management, feat/listening-stats-smart-playlists, feat/recommendation-feedback-yearly-recap, feat/account-password-change, feat/security-audit-log, ci/postgres-migration-verification]
   push:
     branches:
       - main
@@ -15,6 +15,8 @@ on:
       - feat/recommendation-feedback-yearly-recap
       - feat/account-password-change
       - feat/security-audit-log
+      - ci/postgres-migration-verification
+      - feat/postgres-backup-restore-verification
 
 jobs:
   syntax:
@@ -44,3 +46,5 @@ jobs:
 
       - name: Validate PWA manifest
         run: node -e "JSON.parse(require('fs').readFileSync('frontend/manifest.json', 'utf8'))"
+      - name: Check PostgreSQL backup/restore shell scripts
+        run: bash -n backend/scripts/backup_postgres.sh backend/scripts/restore_postgres.sh
