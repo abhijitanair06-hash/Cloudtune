@@ -84,6 +84,8 @@ if [[ "$target_table_count" != "0" ]]; then
 fi
 
 pg_restore \
+    --clean \
+    --if-exists \
     --no-owner \
     --no-acl \
     --exit-on-error \
