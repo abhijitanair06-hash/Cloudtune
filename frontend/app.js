@@ -1049,7 +1049,9 @@ async function login() {
 
                 body: JSON.stringify({
                     username: username,
-                    password: password
+                    password: password,
+                    device_id: window.CloudTuneDeviceSync?.getDeviceId?.() || null,
+                    device_name: window.CloudTuneDeviceSync?.getDeviceName?.() || null
                 })
             }
         );
