@@ -85,3 +85,8 @@ htmlcov/
 secrets/
 credentials.json
 
+
+# Local database backups (private, never commit)
+backend/backups/
+*.dump
+*.dump.sha256
