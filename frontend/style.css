@@ -1622,3 +1622,139 @@ button:disabled { opacity: .5; cursor: wait; }
     .playlist-row-actions .song-extra-action { padding: 4px; }
     .playlist-order-controls button { width: 20px; height: 22px; }
 }
+
+
+/* Registered browser inventory — sync controls are separate from sign-in sessions. */
+.device-inventory-panel {
+    margin: 14px 0 20px;
+    border: var(--line);
+    background: var(--paper-light);
+}
+.device-inventory-panel > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    list-style: none;
+}
+.device-inventory-panel > summary::-webkit-details-marker { display: none; }
+.device-inventory-panel > summary > span:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.device-inventory-panel > summary .eyebrow {
+    margin: 0;
+    color: var(--orange);
+    font: 900 8px "Courier New", monospace;
+    letter-spacing: .8px;
+}
+.device-inventory-panel > summary strong {
+    font-size: 13px;
+    font-weight: 950;
+}
+.device-inventory-summary-action {
+    flex: 0 0 auto;
+    font: 900 9px "Courier New", monospace;
+}
+.device-inventory-body {
+    padding: 12px 14px;
+    border-top: 1px solid var(--ink);
+}
+.device-inventory-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.device-inventory-heading .feature-description {
+    margin: 0;
+    color: var(--muted);
+    font: 9px/1.5 "Courier New", monospace;
+}
+.device-inventory-heading .secondary-feature-button {
+    flex: 0 0 auto;
+    min-height: 28px;
+    margin: 0;
+    padding: 5px 8px;
+}
+#device-inventory-message {
+    min-height: 14px;
+    margin: 9px 0;
+    font: 9px/1.5 "Courier New", monospace;
+}
+#device-inventory-message.is-error { color: #9c3324; }
+.device-inventory-list {
+    display: grid;
+    gap: 8px;
+}
+.device-inventory-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--ink);
+    background: #fffbed;
+}
+.device-inventory-copy { min-width: 0; }
+.device-inventory-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+}
+.device-inventory-title strong {
+    overflow-wrap: anywhere;
+    font-size: 11px;
+    font-weight: 950;
+}
+.device-current-label,
+.device-platform-label {
+    padding: 3px 5px;
+    border: 1px solid var(--ink);
+    font: 900 7px "Courier New", monospace;
+    letter-spacing: .4px;
+}
+.device-current-label { background: var(--gold); }
+.device-platform-label { background: var(--paper); }
+.device-inventory-copy p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font: 8px/1.4 "Courier New", monospace;
+}
+.device-inventory-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+}
+.device-inventory-actions button {
+    min-height: 28px;
+    margin: 0;
+    padding: 5px 7px;
+    font: 900 8px "Courier New", monospace;
+}
+.device-inventory-actions .device-forget-button {
+    border: 1px solid var(--ink);
+    background: #f0c2b2;
+    color: var(--ink);
+}
+.device-inventory-note {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font: 8px/1.5 "Courier New", monospace;
+}
+#device-inventory-panel[aria-busy="true"] .device-inventory-list {
+    opacity: .55;
+    pointer-events: none;
+}
+@media (max-width: 600px) {
+    .device-inventory-body { padding: 10px; }
+    .device-inventory-heading { align-items: flex-start; }
+    .device-inventory-item { align-items: stretch; flex-direction: column; }
+    .device-inventory-actions { width: 100%; }
+    .device-inventory-actions button { flex: 1; }
+}
