@@ -358,6 +358,29 @@
                         <p id="auth-session-message" class="feature-message" aria-live="polite">Sign in to manage active login sessions.</p>
                         <div id="auth-session-list" class="auth-session-list"></div>
                         <p class="auth-session-note">Remote sign-out revokes the login token on the server. The other browser is stopped on its next authenticated API request. Your current session is kept when you use SIGN OUT OTHERS.</p>
+                        <section class="password-change-section" aria-labelledby="password-change-title">
+                            <div class="section-heading sub-heading">
+                                <h3 id="password-change-title">CHANGE PASSWORD</h3>
+                                <span class="section-count">ACCOUNT SECURITY</span>
+                            </div>
+                            <p class="password-change-description">Confirm your current password, then choose a new one with at least 12 characters. Other browsers will be signed out.</p>
+                            <form id="password-change-form" class="password-change-form">
+                                <label for="password-current">CURRENT PASSWORD
+                                    <input id="password-current" name="current_password" type="password" autocomplete="current-password" minlength="1" maxlength="128" required>
+                                </label>
+                                <label for="password-new">NEW PASSWORD
+                                    <input id="password-new" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+                                </label>
+                                <label for="password-confirm">CONFIRM NEW PASSWORD
+                                    <input id="password-confirm" name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+                                </label>
+                                <div class="password-change-submit-row">
+                                    <button id="password-change-submit" class="primary-feature-button" type="submit">UPDATE PASSWORD ↗</button>
+                                    <p id="password-change-message" class="feature-message" role="status" aria-live="polite"></p>
+                                </div>
+                            </form>
+                            <p class="password-change-note">This browser remains signed in with a new session cookie. All other active sessions are revoked. Email-based account recovery is not part of this change.</p>
+                        </section>
                     </div>
                 </details>
                 <div id="library-list-mount"></div>
