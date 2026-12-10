@@ -103,7 +103,7 @@
 
         const actions = document.createElement("div");
         actions.className = "device-inventory-actions";
-        actions.appendChild(button("RENAME", "secondary-feature-button", async () => {
+        const renameButton = button("RENAME", "secondary-feature-button", async () => {
             const nextName = window.prompt("Name this browser", device.device_name || "");
             if (nextName === null) return;
             try {
@@ -116,7 +116,9 @@
             } catch (error) {
                 setMessage(error.message || "Could not rename this device.", true);
             }
-        }));
+        });
+        renameButton.disabled = Boolean(device.not_registered);
+        actions.appendChild(renameButton);
 
         const forgetLabel = isCurrent
             ? (device.not_registered ? "REGISTER THIS BROWSER" : "RESET SYNC ID")
@@ -178,8 +180,8 @@
                 }, currentId));
             }
 
-            if (!rows.length && !currentId) {
-                setMessage("No browsers are registered for playback sync yet.");
+            if (!rows.length) {
+                setMessage("No active browsers are registered yet. Register this browser to enable playback handoff.");
             } else {
                 setMessage(rows.length + (rows.length === 1 ? " registered browser." : " registered browsers.")
                     + " This list controls playback sync only, not account sign-in sessions.");
