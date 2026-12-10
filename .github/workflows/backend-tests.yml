@@ -2,7 +2,7 @@ name: CloudTune backend tests
 
 on:
   pull_request:
-    branches: [main, feature/moment-search-taste-lab]
+    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff]
     paths:
       - "backend/**"
       - ".github/workflows/backend-tests.yml"
@@ -10,6 +10,7 @@ on:
     branches:
       - feature/moment-search-taste-lab
       - feat/device-playback-handoff
+      - feat/cloud-playlist-editing
     paths:
       - "backend/**"
       - ".github/workflows/backend-tests.yml"
