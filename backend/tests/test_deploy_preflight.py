@@ -32,6 +32,20 @@ def _run(environment):
     )
 
 
+def test_preflight_allows_local_development_origins_and_loopback_database():
+    environment = _valid_environment()
+    environment.update({
+        "ENVIRONMENT": "development",
+        "DATABASE_URL": "postgresql+asyncpg://cloudtune:local-test-password@localhost:5432/cloudtune",
+        "CORS_ORIGINS": "http://localhost:5173,http://127.0.0.1:3000",
+    })
+
+    result = _run(environment)
+
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert "preflight completed" in result.stdout.lower()
+
+
 def test_preflight_accepts_valid_production_configuration_without_leaking_secrets():
     result = _run(_valid_environment())
 
