@@ -2874,6 +2874,9 @@ function cloudTuneSongRow(song, index, options = {}) {
     row.appendChild(copy);
 
     if (options.addPlaylistId || options.removePlaylistId) {
+        const actionGroup = document.createElement("div");
+        actionGroup.className = "playlist-row-actions";
+
         const action = document.createElement("button");
         action.type = "button";
         action.className = "song-extra-action";
@@ -2882,7 +2885,38 @@ function cloudTuneSongRow(song, index, options = {}) {
             event.stopPropagation();
             cloudTuneChangePlaylist(options.addPlaylistId || options.removePlaylistId, String(song.id), Boolean(options.addPlaylistId));
         });
-        row.appendChild(action);
+        actionGroup.appendChild(action);
+
+        if (options.reorderPlaylistId) {
+            const orderControls = document.createElement("span");
+            orderControls.className = "playlist-order-controls";
+
+            const moveUp = document.createElement("button");
+            moveUp.type = "button";
+            moveUp.textContent = "↑";
+            moveUp.title = "Move track up";
+            moveUp.setAttribute("aria-label", "Move " + (song.title || "track") + " up");
+            moveUp.disabled = index === 0;
+            moveUp.addEventListener("click", event => {
+                event.stopPropagation();
+                void cloudTuneMovePlaylistTrack(options.reorderPlaylistId, String(song.id), index, -1);
+            });
+
+            const moveDown = document.createElement("button");
+            moveDown.type = "button";
+            moveDown.textContent = "↓";
+            moveDown.title = "Move track down";
+            moveDown.setAttribute("aria-label", "Move " + (song.title || "track") + " down");
+            moveDown.disabled = index === options.playlistTrackCount - 1;
+            moveDown.addEventListener("click", event => {
+                event.stopPropagation();
+                void cloudTuneMovePlaylistTrack(options.reorderPlaylistId, String(song.id), index, 1);
+            });
+
+            orderControls.append(moveUp, moveDown);
+            actionGroup.appendChild(orderControls);
+        }
+        row.appendChild(actionGroup);
     } else {
         const favorite = document.createElement("button");
         favorite.type = "button";
@@ -3126,10 +3160,15 @@ function cloudTuneRenderPlaylistDetail() {
     const playlist = cloudTuneReadPlaylists().find(item => String(item.id) === String(cloudTuneActivePlaylistId));
     if (!playlist) return;
     document.getElementById("playlist-detail-title").textContent = playlist.name;
-    const trackIds = new Set(playlist.songIds.map(String));
-    const trackSongs = songs.filter(song => trackIds.has(String(song.id)));
+    const songsById = new Map(songs.map(song => [String(song.id), song]));
+    // Preserve the order returned by the cloud playlist instead of library order.
+    const trackSongs = playlist.songIds
+        .map(songId => songsById.get(String(songId)))
+        .filter(Boolean);
     cloudTuneRenderRows(document.getElementById("playlist-song-list"), trackSongs, {
         removePlaylistId: playlist.id,
+        reorderPlaylistId: playlist.id,
+        playlistTrackCount: trackSongs.length,
         emptyText: "This mix is empty. Add tracks below."
     });
     const available = songs.filter(song => !trackIds.has(String(song.id)));
@@ -3139,6 +3178,76 @@ function cloudTuneRenderPlaylistDetail() {
     });
     if (typeof window.listenerRenderPlaylistTracks === "function") {
         window.listenerRenderPlaylistTracks(playlist.listenerTracks || []);
+    }
+}
+
+async function cloudTuneMovePlaylistTrack(playlistId, songId, fromIndex, direction) {
+    const playlist = cloudTuneReadPlaylists().find(item => String(item.id) === String(playlistId));
+    if (!playlist) return;
+
+    const nextOrder = playlist.songIds.map(String);
+    const targetIndex = fromIndex + direction;
+    if (fromIndex < 0 || fromIndex >= nextOrder.length || targetIndex < 0 || targetIndex >= nextOrder.length) return;
+    if (nextOrder[fromIndex] !== String(songId)) {
+        // The view changed while an action was queued; refresh instead of
+        // applying an order based on stale row indexes.
+        await cloudTuneRefreshPlaylists();
+        return;
+    }
+
+    [nextOrder[fromIndex], nextOrder[targetIndex]] = [nextOrder[targetIndex], nextOrder[fromIndex]];
+    const rows = document.getElementById("playlist-song-list");
+    if (rows) rows.setAttribute("aria-busy", "true");
+    try {
+        await intelligenceRequest(
+            `/api/library/playlists/${encodeURIComponent(playlistId)}/tracks/order`,
+            {
+                method: "PUT",
+                body: JSON.stringify({ song_ids: nextOrder.map(Number) })
+            }
+        );
+        await cloudTuneRefreshPlaylists();
+        cloudTuneSetSyncStatus("PLAYLIST ORDER SAVED ✓", true);
+    } catch (error) {
+        console.error("Could not reorder playlist:", error);
+        if (error && error.message) {
+            window.alert(error.status === 409
+                ? "This playlist changed elsewhere. Its latest order has been loaded."
+                : `Could not reorder playlist: ${error.message}`);
+        }
+        await cloudTuneRefreshPlaylists();
+    } finally {
+        if (rows) rows.removeAttribute("aria-busy");
+    }
+}
+
+async function cloudTuneRenamePlaylist() {
+    const playlist = cloudTuneReadPlaylists().find(item => String(item.id) === String(cloudTuneActivePlaylistId));
+    if (!playlist) return;
+
+    const requestedName = window.prompt("Rename this playlist:", playlist.name);
+    if (requestedName === null) return;
+    const name = requestedName.trim().replace(/\\s+/g, " ").slice(0, 80);
+    if (!name) {
+        window.alert("Playlist name cannot be blank.");
+        return;
+    }
+    if (name.toLowerCase() === playlist.name.toLowerCase()) return;
+
+    const renameButton = document.getElementById("rename-playlist-button");
+    if (renameButton) renameButton.disabled = true;
+    try {
+        await intelligenceRequest(`/api/library/playlists/${encodeURIComponent(playlist.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ name })
+        });
+        await cloudTuneRefreshPlaylists();
+        cloudTuneSetSyncStatus("PLAYLIST RENAMED ✓", true);
+    } catch (error) {
+        console.error("Could not rename playlist:", error);
+        window.alert(`Could not rename playlist: ${error.message}`);
+    } finally {
+        if (renameButton) renameButton.disabled = false;
     }
 }
 
@@ -3201,6 +3310,8 @@ if (heroPlayButton) heroPlayButton.addEventListener("click", () => {
     if (songs.length) playSong(0);
     else cloudTuneSetView("library");
 });
+const renamePlaylistButton = document.getElementById("rename-playlist-button");
+if (renamePlaylistButton) renamePlaylistButton.addEventListener("click", () => void cloudTuneRenamePlaylist());
 const deletePlaylistButton = document.getElementById("delete-playlist-button");
 if (deletePlaylistButton) deletePlaylistButton.addEventListener("click", async () => {
     const playlist = cloudTuneReadPlaylists().find(item => String(item.id) === String(cloudTuneActivePlaylistId));
