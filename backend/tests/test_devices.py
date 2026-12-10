@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
@@ -8,6 +9,7 @@ from app.api.routes.devices import (
     DeviceRegister,
     DeviceRename,
     _device_payload,
+    require_active_device,
     router,
 )
 
@@ -67,3 +69,53 @@ def test_device_router_registers_inventory_actions():
     assert ("/api/devices/register", "POST") in registered
     assert ("/api/devices/{device_id}", "PATCH") in registered
     assert ("/api/devices/{device_id}", "DELETE") in registered
+
+
+class _FakeResult:
+    def __init__(self, value):
+        self.value = value
+
+    def scalar_one_or_none(self):
+        return self.value
+
+
+class _FakeDb:
+    def __init__(self, value):
+        self.value = value
+
+    async def execute(self, _statement):
+        return _FakeResult(self.value)
+
+
+def test_active_device_check_updates_last_seen_timestamp():
+    now = datetime.now(timezone.utc)
+    device = SimpleNamespace(
+        device_id="c8a3e8f7-6f98-4f6b-9a65-3c3b5d0d1a11",
+        last_seen_at=now,
+        revoked_at=None,
+    )
+    db = _FakeDb(device)
+
+    result = asyncio.run(require_active_device(
+        db,
+        user_id=12,
+        device_id=device.device_id,
+    ))
+
+    assert result is device
+    assert result.last_seen_at >= now
+
+
+def test_forgotten_or_unknown_device_cannot_use_playback_sync():
+    from fastapi import HTTPException
+
+    db = _FakeDb(None)
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(require_active_device(
+            db,
+            user_id=12,
+            device_id="c8a3e8f7-6f98-4f6b-9a65-3c3b5d0d1a11",
+        ))
+
+    assert error.value.status_code == 403
