@@ -85,6 +85,19 @@ def test_security_event_route_lists_only_recent_account_activity():
     assert ("/api/auth/security-events", "GET") in registered
 
 
+def test_security_audit_migration_model_has_account_created_index_and_fk():
+    table = SecurityEvent.__table__
+    assert table.c.user_id.nullable is True
+    assert any(
+        index.name == "ix_security_events_user_created"
+        for index in table.indexes
+    )
+    assert any(
+        fk.target_fullname == "users.id" and fk.ondelete == "SET NULL"
+        for fk in table.c.user_id.foreign_keys
+    )
+
+
 def test_security_event_model_indexes_account_activity():
     index_names = {index.name for index in SecurityEvent.__table__.indexes}
 
