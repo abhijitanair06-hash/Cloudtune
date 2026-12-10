@@ -1607,7 +1607,7 @@ button:disabled { opacity: .5; cursor: wait; }
 .song:has(.playlist-order-controls) {
     grid-template-columns: 25px 29px minmax(0,1fr) auto 30px;
 }
-.playlist-song-list[aria-busy="true"] {
+#playlist-song-list[aria-busy="true"] {
     opacity: .62;
     pointer-events: none;
 }
