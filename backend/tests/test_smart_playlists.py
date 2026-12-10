@@ -114,6 +114,33 @@ def test_smart_playlist_can_follow_unplayed_tracks_as_library_grows():
     assert [item["id"] for item in result] == [2]
 
 
+def test_recently_added_sort_handles_naive_and_aware_timestamps_together():
+    songs = [
+        _song(1, "Older", "Artist A", "Pop", 2020, datetime(2025, 1, 1)),
+        _song(2, "Newer", "Artist B", "Pop", 2021, datetime(2026, 1, 1, tzinfo=timezone.utc)),
+    ]
+
+    result = build_smart_playlist_tracks(
+        songs,
+        {},
+        {"sort_by": "recently_added"},
+    )
+
+    assert [item["id"] for item in result] == [2, 1]
+
+
+def test_smart_playlist_name_index_is_case_insensitive_and_unique():
+    from app.models.smart_playlist import SmartPlaylist
+
+    matching = [
+        index for index in SmartPlaylist.__table__.indexes
+        if index.name == "uq_smart_playlists_user_name_ci"
+    ]
+
+    assert len(matching) == 1
+    assert matching[0].unique is True
+
+
 def test_smart_playlist_recent_play_filter_excludes_old_and_unplayed_songs():
     now = datetime(2026, 12, 10, tzinfo=timezone.utc)
     songs = [
