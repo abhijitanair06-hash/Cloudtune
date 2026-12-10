@@ -101,9 +101,24 @@ They do not need to be run to review the source code.
 7. Start FastAPI with `uvicorn app.main:app --reload`.
 8. Serve `frontend/` with a local static server such as VS Code Live Server.
 
-Use a private, separate database for integration tests. The optional database
-connectivity test is skipped unless `CLOUDTUNE_TEST_DATABASE_URL` is supplied.
+GitHub Actions runs the complete Alembic chain against a temporary PostgreSQL
+service and verifies a backup/restore into a second disposable database. Local
+integration tests require an explicitly disposable `CLOUDTUNE_TEST_DATABASE_URL`.
 
+## PostgreSQL backup and restore
+
+- Create a private custom-format database dump with
+  `bash backend/scripts/backup_postgres.sh`.
+- Backups include a SHA-256 checksum and use a configurable retention period.
+- Restore into a pre-created empty, separate database with
+  `bash backend/scripts/restore_postgres.sh` only after checking the target
+  and setting `RESTORE_CONFIRM=RESTORE_TO_DISPOSABLE_DATABASE`.
+- Both scripts use environment-provided connection URLs. Backup output is
+  excluded from Git; protect retained backup files and preferably encrypt them
+  at rest. Rehearse restoration into staging before relying on disaster recovery.
+
+See `docs/DATABASE_BACKUP_RESTORE.md` for full details.
+ 
 ## Development principles
 
 - Preserve the cream / orange / black-outline design system.
