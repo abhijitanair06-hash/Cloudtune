@@ -12,6 +12,7 @@ const API_URL = (() => {
 let cloudTuneIsAuthenticated = false;
 window.CloudTuneAuth = {
     isAuthenticated: () => cloudTuneIsAuthenticated,
+    expire: () => cloudTuneHandleExpiredSession(),
 };
 
 const loginScreen = document.getElementById("login-screen");
