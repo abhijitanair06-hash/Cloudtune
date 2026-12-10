@@ -15,7 +15,6 @@ on:
       - feat/recommendation-feedback-yearly-recap
       - feat/account-password-change
       - feat/security-audit-log
-      - feat/security-audit-log
 
 jobs:
   syntax:
