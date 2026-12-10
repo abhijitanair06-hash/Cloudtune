@@ -1,5 +1,6 @@
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal, ROUND_HALF_UP
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
@@ -117,6 +118,9 @@ def build_listening_overview(
             })
 
     total_plays = len(rows)
+    listening_hours = (
+        Decimal(str(total_seconds)) / Decimal("3600")
+    ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     top_tracks = sorted(
         track_stats.values(),
         key=lambda item: (item["plays"], item["listened_seconds"], item["title"] or ""),
@@ -168,7 +172,7 @@ def build_listening_overview(
         "summary": {
             "total_plays": total_plays,
             "listening_seconds": round(total_seconds, 1),
-            "listening_hours": round(total_seconds / 3600, 2),
+            "listening_hours": float(listening_hours),
             "unique_tracks": len(track_stats),
             "unique_artists": len(artist_stats),
             "unique_genres": len(genre_stats),
