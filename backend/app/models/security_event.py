@@ -26,7 +26,6 @@ class SecurityEvent(Base):
         Integer,
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
-        index=True,
     )
     event_type = Column(String(48), nullable=False)
     severity = Column(String(12), nullable=False, default="info", server_default="info")
