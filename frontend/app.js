@@ -12,6 +12,7 @@ const API_URL = (() => {
 let cloudTuneIsAuthenticated = false;
 window.CloudTuneAuth = {
     isAuthenticated: () => cloudTuneIsAuthenticated,
+    expire: () => cloudTuneHandleExpiredSession(),
 };
 
 const loginScreen = document.getElementById("login-screen");
@@ -1049,7 +1050,9 @@ async function login() {
 
                 body: JSON.stringify({
                     username: username,
-                    password: password
+                    password: password,
+                    device_id: window.CloudTuneDeviceSync?.getDeviceId?.() || null,
+                    device_name: window.CloudTuneDeviceSync?.getDeviceName?.() || null
                 })
             }
         );

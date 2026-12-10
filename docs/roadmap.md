@@ -54,7 +54,7 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Login rate limiting and request-origin checks for cookie-authenticated changes
 - [ ] Account recovery and password-change lifecycle
 - [x] Playback-sync device inventory with editable browser names and forget controls
-- [ ] Server-backed authentication sessions and remote sign-out per device
+- [x] Server-backed authentication sessions with per-browser remote sign-out
 - [x] Playback-state handoff foundation with a 45-second lease
 - [ ] Validate handoff on real Android and desktop browsers
 - [ ] WebSocket/push updates after polling-based sync is stable
@@ -71,7 +71,7 @@ this repository. It replaces the old aspirational Next.js checklist.
 
 ## Current integration sequence
 
-1. Complete the two-device browser verification for handoff and renamed/forgotten devices.
-2. Add database-backed authentication sessions before offering remote sign-out or login revocation.
-3. Build listening statistics and smart playlists on the integrated library and play-event data.
+1. Verify multi-device handoff and remote sign-out on real Android/desktop browsers.
+2. Add listening statistics and smart playlists on the integrated library and play-event data.
+3. Complete account recovery/password-change and confirm password changes revoke other sessions.
 4. Deploy only after staging migrations, HTTPS, backups and restore tests pass.

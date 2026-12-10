@@ -1758,3 +1758,116 @@ button:disabled { opacity: .5; cursor: wait; }
     .device-inventory-actions { width: 100%; }
     .device-inventory-actions button { flex: 1; }
 }
+
+
+
+/* Revocable login sessions — separate from playback-sync device registration. */
+.auth-session-panel {
+    margin: 14px 0 20px;
+    border: var(--line);
+    background: var(--paper-light);
+}
+.auth-session-panel > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    list-style: none;
+}
+.auth-session-panel > summary::-webkit-details-marker { display: none; }
+.auth-session-panel > summary > span:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.auth-session-panel > summary .eyebrow {
+    margin: 0;
+    color: var(--orange);
+    font: 900 8px "Courier New", monospace;
+    letter-spacing: .8px;
+}
+.auth-session-panel > summary strong { font-size: 13px; font-weight: 950; }
+.auth-session-summary-action { flex: 0 0 auto; font: 900 9px "Courier New", monospace; }
+.auth-session-body { padding: 12px 14px; border-top: 1px solid var(--ink); }
+.auth-session-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.auth-session-heading > .feature-description {
+    margin: 0;
+    color: var(--muted);
+    font: 9px/1.5 "Courier New", monospace;
+}
+.auth-session-heading-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+.auth-session-heading-actions button {
+    min-height: 28px;
+    margin: 0;
+    padding: 5px 8px;
+    font: 900 8px "Courier New", monospace;
+}
+.auth-session-revoke-others {
+    border: 1px solid var(--ink);
+    background: #f0c2b2;
+    color: var(--ink);
+}
+.auth-session-revoke-others:disabled { opacity: .4; cursor: not-allowed; }
+#auth-session-message {
+    min-height: 14px;
+    margin: 9px 0;
+    font: 9px/1.5 "Courier New", monospace;
+}
+#auth-session-message.is-error { color: #9c3324; }
+.auth-session-list { display: grid; gap: 8px; }
+.auth-session-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--ink);
+    background: #fffbed;
+}
+.auth-session-copy { min-width: 0; }
+.auth-session-title { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.auth-session-title strong { font-size: 11px; font-weight: 950; overflow-wrap: anywhere; }
+.auth-session-current,
+.auth-session-remote {
+    padding: 3px 5px;
+    border: 1px solid var(--ink);
+    font: 900 7px "Courier New", monospace;
+    letter-spacing: .4px;
+}
+.auth-session-current { background: var(--gold); }
+.auth-session-remote { background: var(--paper); }
+.auth-session-copy p {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font: 8px/1.4 "Courier New", monospace;
+}
+.auth-session-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+.auth-session-revoke {
+    min-height: 28px;
+    padding: 5px 8px;
+    border: 1px solid var(--ink);
+    background: #f0c2b2;
+    font: 900 8px "Courier New", monospace;
+}
+.auth-session-current-note { color: var(--muted); font: 8px/1.4 "Courier New", monospace; }
+.auth-session-note {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font: 8px/1.5 "Courier New", monospace;
+}
+#auth-session-panel[aria-busy="true"] .auth-session-list { opacity: .55; pointer-events: none; }
+@media (max-width: 600px) {
+    .auth-session-body { padding: 10px; }
+    .auth-session-heading { align-items: flex-start; flex-direction: column; }
+    .auth-session-heading-actions { width: 100%; }
+    .auth-session-heading-actions button { flex: 1; }
+    .auth-session-item { align-items: stretch; flex-direction: column; }
+    .auth-session-actions { justify-content: flex-end; }
+}

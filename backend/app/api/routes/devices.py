@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.jwt import get_current_user
 from app.db.database import get_db
+from app.models.auth_session import UserAuthSession
 from app.models.playback_state import PlaybackState
 from app.models.user_device import UserDevice
 
@@ -218,6 +219,16 @@ async def rename_device(
         state.device_name = payload.device_name
         state.version = int(state.version or 1) + 1
         state.updated_at = datetime.now(timezone.utc)
+
+    session_result = await db.execute(
+        select(UserAuthSession).where(
+            UserAuthSession.user_id == user_id,
+            UserAuthSession.device_id == device_id,
+            UserAuthSession.revoked_at.is_(None),
+        )
+    )
+    for auth_session in session_result.scalars().all():
+        auth_session.device_name = payload.device_name
 
     await db.commit()
     await db.refresh(device)

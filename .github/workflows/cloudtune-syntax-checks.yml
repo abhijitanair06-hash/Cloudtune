@@ -2,7 +2,7 @@ name: CloudTune Syntax Checks
 
 on:
   pull_request:
-    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff]
+    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff, feat/device-inventory]
   push:
     branches:
       - main
@@ -10,6 +10,7 @@ on:
       - feat/device-playback-handoff
       - feat/cloud-playlist-editing
       - feat/device-inventory
+      - feat/auth-session-management
 
 jobs:
   syntax:
