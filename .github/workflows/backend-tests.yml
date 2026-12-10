@@ -1,0 +1,89 @@
+name: CloudTune backend tests
+
+on:
+  pull_request:
+    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff, feat/device-inventory, feat/auth-session-management, feat/listening-stats-smart-playlists, feat/recommendation-feedback-yearly-recap, feat/account-password-change, feat/security-audit-log, ci/postgres-migration-verification]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-tests.yml"
+  push:
+    branches:
+      - feature/moment-search-taste-lab
+      - feat/device-playback-handoff
+      - feat/cloud-playlist-editing
+      - feat/device-inventory
+      - feat/auth-session-management
+      - feat/listening-stats-smart-playlists
+      - feat/recommendation-feedback-yearly-recap
+      - feat/account-password-change
+      - feat/security-audit-log
+      - ci/postgres-migration-verification
+      - feat/postgres-backup-restore-verification
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cloudtune
+          POSTGRES_PASSWORD: cloudtune_ci_password
+          POSTGRES_DB: cloudtune_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cloudtune -d cloudtune_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    # These values are test-only and connect exclusively to the ephemeral
+    # PostgreSQL service above and its separate restore target, never to a developer
+    # or hosted database.
+    env:
+      DATABASE_URL: "postgresql+asyncpg://cloudtune:cloudtune_ci_password@localhost:5432/cloudtune_ci"
+      CLOUDTUNE_TEST_DATABASE_URL: "postgresql+asyncpg://cloudtune:cloudtune_ci_password@localhost:5432/cloudtune_ci"
+      SOURCE_DATABASE_URL: "postgresql+asyncpg://cloudtune:cloudtune_ci_password@localhost:5432/cloudtune_ci"
+      PG_DUMP_DATABASE_URL: "postgresql://cloudtune:cloudtune_ci_password@localhost:5432/cloudtune_ci"
+      PG_MAINTENANCE_DATABASE_URL: "postgresql://cloudtune:cloudtune_ci_password@localhost:5432/postgres"
+      RESTORE_DATABASE_URL: "postgresql+asyncpg://cloudtune:cloudtune_ci_password@localhost:5432/cloudtune_restore_ci"
+      PG_RESTORE_DATABASE_URL: "postgresql://cloudtune:cloudtune_ci_password@localhost:5432/cloudtune_restore_ci"
+      RESTORE_CONFIRM: "RESTORE_TO_DISPOSABLE_DATABASE"
+      JWT_SECRET_KEY: "ci-only-cloudtune-test-secret-not-used-for-any-real-account-000000000000000000000000000000000000"
+      SUPABASE_URL: "https://example.supabase.co"
+      SUPABASE_KEY: "ci-only-placeholder-not-a-real-supabase-key"
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Apply the complete Alembic chain to disposable PostgreSQL
+        run: python -m app.db.init_db
+      - name: Install PostgreSQL client utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Exercise backup and restore against a second disposable database
+        run: |
+          psql "$PG_DUMP_DATABASE_URL" -v ON_ERROR_STOP=1 -c "WITH ci_user AS (INSERT INTO users (username, email, password_hash) VALUES ('ci-backup-marker', 'ci-backup-marker@example.test', 'not-a-real-password-hash') RETURNING id) INSERT INTO security_events (user_id, event_type, severity, description) SELECT id, 'login_success', 'info', 'CI backup restore marker' FROM ci_user;"
+          createdb --maintenance-db="$PG_MAINTENANCE_DATABASE_URL" cloudtune_restore_ci
+          export BACKUP_DIR="$RUNNER_TEMP/cloudtune-backups"
+          bash scripts/backup_postgres.sh
+          export BACKUP_FILE="$(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'cloudtune-*.dump' -print -quit)"
+          bash scripts/restore_postgres.sh
+          restored_markers="$(psql "$PG_RESTORE_DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM security_events WHERE description = 'CI backup restore marker';")"
+          test "$restored_markers" = "1"
+      - name: Verify migrated schema and run tests
+        run: python -m pytest -q
