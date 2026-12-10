@@ -1,21 +1,22 @@
-import os
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.db.database import get_db
 
 
 router = APIRouter(prefix="/api/healthz", tags=["Health Probes"])
 
 
-def _storage_configuration_present() -> bool:
-    """Check required server-side settings without exposing their values."""
-    return bool(
-        (os.getenv("SUPABASE_URL") or "").strip()
-        and (os.getenv("SUPABASE_KEY") or "").strip()
-    )
+def _storage_configuration_present(
+    supabase_url: str | None = None,
+    supabase_key: str | None = None,
+) -> bool:
+    """Check validated server-side settings without exposing their values."""
+    url = supabase_url if supabase_url is not None else getattr(settings, "supabase_url", "")
+    key = supabase_key if supabase_key is not None else getattr(settings, "supabase_key", "")
+    return bool(str(url or "").strip() and str(key or "").strip())
 
 
 async def _database_probe(db: AsyncSession) -> bool:
