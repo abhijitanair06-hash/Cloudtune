@@ -17,6 +17,9 @@ from app.models.recommendation import ListeningSession  # noqa: F401
 from app.models.listener import ListenerLikedTrack, ListenerPlaylistTrack  # noqa: F401
 from app.models.playback_state import PlaybackState  # noqa: F401
 from app.models.user_device import UserDevice  # noqa: F401
+from app.models.auth_session import UserAuthSession  # noqa: F401
+from app.models.smart_playlist import SmartPlaylist  # noqa: F401
+from app.models.recommendation_feedback import RecommendationFeedback  # noqa: F401
 
 
 config = context.config
@@ -68,5 +71,3 @@ if context.is_offline_mode():
 else:
     asyncio.run(run_migrations_online())
 
-from app.models.auth_session import UserAuthSession  # noqa: F401
-from app.models.smart_playlist import SmartPlaylist  # noqa: F401

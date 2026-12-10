@@ -1,3 +1,4 @@
+import calendar
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
@@ -191,6 +192,93 @@ def build_listening_overview(
             "Listening before play-history tracking was enabled cannot be reconstructed."
         ),
     }
+
+
+def build_yearly_recap(
+    rows: list[tuple[ListeningSession, Song]],
+    year: int,
+) -> dict:
+    """Summarize a calendar year from this user's recorded play sessions."""
+    days_in_year = 366 if calendar.isleap(year) else 365
+    recap_end = datetime(year, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
+    overview = build_listening_overview(rows, days=days_in_year, now=recap_end)
+
+    monthly = {
+        month: {"plays": 0, "listening_seconds": 0.0}
+        for month in range(1, 13)
+    }
+    for session, _song in rows:
+        started_at = _utc(getattr(session, "started_at", None))
+        if started_at is None or started_at.year != year:
+            continue
+        values = monthly[started_at.month]
+        values["plays"] += 1
+        values["listening_seconds"] += max(
+            0.0,
+            float(getattr(session, "listened_seconds", 0) or 0),
+        )
+
+    monthly_series = [
+        {
+            "month": month,
+            "label": calendar.month_abbr[month],
+            "plays": values["plays"],
+            "listening_seconds": round(values["listening_seconds"], 1),
+            "listening_minutes": round(values["listening_seconds"] / 60, 1),
+        }
+        for month, values in monthly.items()
+    ]
+    busiest_month = max(
+        monthly_series,
+        key=lambda item: (item["listening_seconds"], item["plays"]),
+        default=None,
+    )
+    if busiest_month is not None and busiest_month["plays"] == 0:
+        busiest_month = None
+
+    message = (
+        f"Your {year} recap uses only CloudTune listening sessions recorded during that calendar year. "
+        "Plays from before history tracking was enabled cannot be reconstructed."
+    )
+    if not rows:
+        message = f"No tracked CloudTune listening sessions were found for {year}."
+
+    return {
+        "year": year,
+        "summary": overview["summary"],
+        "top_tracks": overview["top_tracks"],
+        "top_artists": overview["top_artists"],
+        "top_genres": overview["top_genres"],
+        "monthly": monthly_series,
+        "busiest_month": busiest_month,
+        "recent_plays": overview["recent_plays"],
+        "message": message,
+    }
+
+
+@router.get("/yearly")
+async def get_yearly_recap(
+    year: int | None = Query(default=None, ge=2000, le=2200),
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    selected_year = year or datetime.now(timezone.utc).year
+    user_id = int(current_user["user_id"])
+    start = datetime(selected_year, 1, 1, tzinfo=timezone.utc)
+    end = datetime(selected_year + 1, 1, 1, tzinfo=timezone.utc)
+    result = await db.execute(
+        select(ListeningSession, Song)
+        .join(Song, Song.id == ListeningSession.song_id)
+        .where(
+            ListeningSession.user_id == user_id,
+            Song.uploaded_by == user_id,
+            ListeningSession.started_at >= start,
+            ListeningSession.started_at < end,
+        )
+        .order_by(ListeningSession.started_at.desc())
+    )
+    rows = [(session, song) for session, song in result.all()]
+    return build_yearly_recap(rows, selected_year)
 
 
 @router.get("/overview")

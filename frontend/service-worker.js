@@ -2,7 +2,7 @@
  * API responses and signed music URLs are deliberately never cached here.
  * This provides an offline app shell, not offline audio downloads.
  */
-const CACHE_NAME = "cloudtune-shell-v5";
+const CACHE_NAME = "cloudtune-shell-v6";
 const SHELL_ASSETS = [
     "./index.html",
     "./style.css",
@@ -11,6 +11,7 @@ const SHELL_ASSETS = [
     "./device-management.js",
     "./session-management.js",
     "./statistics.js",
+    "./yearly-recap.js",
     "./smart-playlists.js",
     "./recommendations.js",
     "./listener.js",

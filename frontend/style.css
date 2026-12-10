@@ -2177,3 +2177,216 @@ button:disabled { opacity: .5; cursor: wait; }
     .smart-playlist-card-actions { width: 100%; }
     .smart-playlist-card-actions button { flex: 1; }
 }
+
+
+/* New for You: explicit private feedback controls. */
+.discovery-actions {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 6px;
+    margin-top: auto;
+}
+.discovery-actions button {
+    min-width: 0;
+    min-height: 30px;
+    padding: 6px 5px;
+    font-size: 8px;
+    letter-spacing: .1px;
+}
+.discovery-feedback-more { background: #f4dfa9; }
+.discovery-feedback-less { background: #f0c2b2; }
+.discovery-feedback:disabled { opacity: .45; cursor: wait; }
+.recommendation-feedback-panel {
+    margin-top: 12px;
+    border: 1px solid var(--ink);
+    background: var(--paper-light);
+}
+.recommendation-feedback-panel > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    list-style: none;
+}
+.recommendation-feedback-panel > summary::-webkit-details-marker { display: none; }
+.recommendation-feedback-panel > summary > span:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.recommendation-feedback-panel > summary .eyebrow {
+    margin: 0;
+    color: var(--orange);
+    font: 900 8px "Courier New", monospace;
+}
+.recommendation-feedback-panel > summary strong { font-size: 11px; font-weight: 950; }
+.recommendation-feedback-action { font: 900 8px "Courier New", monospace; }
+.recommendation-feedback-note {
+    margin: 0;
+    padding: 0 12px 9px;
+    color: var(--muted);
+    font: 8px/1.5 "Courier New", monospace;
+}
+.recommendation-feedback-history {
+    display: grid;
+    gap: 5px;
+    padding: 0 12px 12px;
+}
+.recommendation-feedback-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid rgba(16,15,11,.5);
+    background: #fffbed;
+}
+.recommendation-feedback-copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.recommendation-feedback-copy strong {
+    overflow: hidden;
+    font-size: 9px;
+    font-weight: 900;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.recommendation-feedback-copy small { color: var(--muted); font: 8px "Courier New", monospace; }
+.recommendation-feedback-undo {
+    flex: 0 0 auto;
+    min-height: 27px;
+    padding: 5px 8px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    font: 900 8px "Courier New", monospace;
+}
+.recommendation-feedback-undo:disabled { opacity: .45; cursor: wait; }
+
+
+/* Calendar-year recap built from this account's recorded play history. */
+.yearly-recap-section {
+    margin: 24px 0 10px;
+    padding: 16px;
+    border: var(--line);
+    box-shadow: var(--shadow);
+    background: var(--paper-light);
+}
+.yearly-recap-heading { align-items: center; margin: 0 0 8px; }
+.yearly-recap-heading .eyebrow { margin: 0 0 4px; color: var(--orange); }
+.yearly-recap-heading h2 { margin: 0; font-size: 16px; font-weight: 950; }
+.yearly-recap-controls { display: flex; align-items: end; gap: 7px; }
+.yearly-recap-controls label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font: 900 8px "Courier New", monospace;
+}
+.yearly-recap-controls select {
+    min-height: 29px;
+    padding: 5px 7px;
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 9px "Courier New", monospace;
+}
+.yearly-recap-controls button { min-height: 29px; margin: 0; }
+#yearly-recap-message {
+    min-height: 14px;
+    margin: 8px 0 12px;
+    color: var(--muted);
+    font: 9px/1.5 "Courier New", monospace;
+}
+#yearly-recap-message.is-error { color: #9c3324; }
+.yearly-recap-metrics {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 8px;
+}
+.yearly-recap-metric {
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--ink);
+    background: #fffbed;
+}
+.yearly-recap-label {
+    display: block;
+    color: var(--muted);
+    font: 900 8px "Courier New", monospace;
+    letter-spacing: .4px;
+}
+.yearly-recap-value {
+    display: block;
+    margin: 6px 0 3px;
+    font-size: 20px;
+    line-height: 1.05;
+    font-weight: 950;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.yearly-recap-note { color: var(--muted); font: 8px "Courier New", monospace; }
+.yearly-recap-month-panel { margin-top: 12px; padding: 0 10px 8px; border: 1px solid var(--ink); }
+.yearly-recap-month-panel .section-heading { margin: 11px 0 8px; }
+.yearly-recap-monthly { min-height: 112px; overflow-x: auto; }
+.yearly-recap-bars {
+    display: flex;
+    align-items: end;
+    gap: 7px;
+    height: 100px;
+}
+.yearly-recap-month {
+    display: flex;
+    flex: 1 0 14px;
+    min-width: 12px;
+    height: 100%;
+    flex-direction: column;
+    justify-content: end;
+    align-items: center;
+    gap: 4px;
+}
+.yearly-recap-month-wrap {
+    display: flex;
+    align-items: end;
+    width: min(100%,24px);
+    height: 78px;
+    border-bottom: 1px solid var(--ink);
+}
+.yearly-recap-month-fill {
+    width: 100%;
+    min-height: 2px;
+    background: var(--orange);
+    border: 1px solid var(--ink);
+}
+.yearly-recap-month small { color: var(--muted); font: 7px "Courier New", monospace; }
+.yearly-recap-rankings {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 12px;
+}
+.yearly-recap-rankings .listening-stats-list-panel { margin-top: 12px; }
+.yearly-recap-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.yearly-recap-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px;
+    border: 1px solid rgba(16,15,11,.45);
+    background: #fffbed;
+}
+.yearly-recap-rank { flex: 0 0 20px; color: var(--orange); font: 900 8px "Courier New", monospace; }
+.yearly-recap-copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.yearly-recap-copy strong { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.yearly-recap-copy small { color: var(--muted); font: 8px "Courier New", monospace; }
+@media (max-width: 700px) {
+    .yearly-recap-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .yearly-recap-rankings { grid-template-columns: minmax(0,1fr); gap: 0; }
+}
+@media (max-width: 450px) {
+    .yearly-recap-section { padding: 11px; }
+    .yearly-recap-heading { align-items: flex-start; flex-direction: column; }
+    .yearly-recap-controls { width: 100%; }
+    .yearly-recap-controls label { flex: 1; }
+    .yearly-recap-controls select { width: 100%; }
+    .yearly-recap-controls button { flex: 0 0 auto; }
+    .discovery-actions button { font-size: 7px; }
+}
