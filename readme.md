@@ -1,74 +1,117 @@
 # CloudTune 🎵
 
-CloudTune is a private, cloud-hosted personal music streaming platform.
-
-## Purpose
-
-CloudTune allows one user to store and stream their personal music library from multiple devices.
-
-## Target Devices
-
-- Android phone
-- Laptop
-
-## Core Features
-
-- Music library
-- Music streaming
-- Playlists
-- Favorites
-- Search
-- Listening history
-- Queue
-- Shuffle
-- Repeat
-- Multi-device playback synchronization
-- Responsive web interface
-- Progressive Web App
+CloudTune is a personal, private cloud music library designed for listening
+across an Android phone and a laptop. Its visual direction is warm cream,
+signal orange and strong black outlines: a record-crate interface rather than
+a generic streaming-service clone.
 
 ## Architecture
 
-CloudTune uses a modern web architecture:
+The repository's implemented stack is:
 
-- Next.js frontend
-- FastAPI backend
-- PostgreSQL database
-- Docker containers
-- Cloud VPS deployment
+- **Frontend:** semantic HTML, custom CSS and vanilla JavaScript in `frontend/`
+- **Backend:** FastAPI with asynchronous SQLAlchemy in `backend/app/`
+- **Database:** PostgreSQL
+- **Schema changes:** Alembic migrations
+- **Audio and artwork:** private Supabase Storage bucket with short-lived signed URLs
+- **Installability:** Progressive Web App shell with a service worker
 
-## Technology Stack
+The older Next.js/React/Tailwind description was a proposal, not the current
+implementation. Do not introduce a second frontend stack without an explicit
+architecture decision.
 
-### Frontend
+## Implemented product areas
 
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-- Zustand
+### Personal music library
+- Upload MP3s and optional cover art.
+- Read and edit track metadata.
+- Search by title, artist, album and genre.
+- Check storage usage and upload limits.
+- Detect duplicate uploads using per-user SHA-256 hashes.
+- Move tracks to Trash, restore them, or permanently delete them.
 
-### Backend
+### Player
+- Play, pause, seek, previous and next.
+- Queue, play-next, shuffle, repeat and playback-state persistence.
+- Preload the next stream and crossfade when the browser has buffered both tracks.
+- Playback speed, volume, sleep timer and audio visualizer.
+- Keyboard shortcuts and browser Media Session controls where supported.
+- Resume the last track and position in the same browser.
 
-- Python
-- FastAPI
-- SQLAlchemy
-- Alembic
+Crossfade is a best-effort transition, not a guarantee of sample-accurate gapless
+playback. Browser support, network conditions and stream readiness affect the
+result.
 
-### Database
+### Library organization and discovery
+- Cloud-synced Favorites.
+- Cloud-synced playlists with create, rename, delete, add, remove and reorder.
+- Listener bookmarks can be included in playlists without copying external
+  audio into CloudTune.
+- **Moment Search** indexes compact sound-feature summaries in the browser and
+  finds similar moments in the user's indexed library.
+- **Thought Search / Mind Mix** ranks the user's own tracks from a text
+  description, metadata and available audio profiles. It cannot literally
+  read thoughts.
+- **New for You** uses listening duration, replays, completions, skips,
+  favorites and catalogue signals to rank unheard tracks.
 
-- PostgreSQL
+### Listener and karaoke
+- Listener can identify a short user-recorded sample through ShazamIO or search
+  for a remembered lyric line. Third-party recognition and public lyrics
+  services can change or throttle their free access.
+- Karaoke can retrieve timed lyrics when available and highlight the current
+  line while playback advances.
+- External Listener results are metadata bookmarks; they are not downloadable
+  audio or playable CloudTune files unless the user separately uploads music
+  they own or have permission to store.
 
-### Music Processing
+### Authentication and privacy
+- The app uses an HttpOnly session cookie rather than exposing the login token
+  to frontend JavaScript.
+- Cookie-authenticated changes check request origin; cookies use SameSite
+  strict and are marked Secure outside local development.
+- Login has rate limiting and registration closes after the first personal
+  account has been created.
+- Song and library queries are scoped to the authenticated owner.
+- Signed audio URLs and private storage credentials must never be stored in
+  frontend source, Git history, or playback-sync records.
 
-- Mutagen
-- FFmpeg
+### Multi-device handoff
+A follow-up branch adds one playback state per account, a short-lived device
+lease, and a **Continue here** prompt. The receiving device fetches its own
+fresh signed stream URL after the user confirms the handoff. This is under
+review in the feature branch chain and has not been merged to `main` or
+tested against the owner's live Supabase project yet.
 
-### Infrastructure
+The PWA caches the static application shell only. It intentionally does not
+cache private API responses, signed stream URLs or music files for offline use.
 
-- Docker
-- Docker Compose
-- Ubuntu
-- Caddy
+## Local development
 
-## Project Status
+These instructions are for when a development machine is available again.
+They do not need to be run to review the source code.
 
-Phase 1 — Project Skeleton
+1. Use Python 3.12 and create a virtual environment inside `backend/`.
+2. Install `backend/requirements.txt`.
+3. Copy `backend/.env.example` to `backend/.env`.
+4. Set a unique random `JWT_SECRET_KEY` (at least 64 characters), the
+   `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_KEY`, and the bucket name.
+5. Set `CORS_ORIGINS` to the exact local frontend origins.
+6. From `backend/`, run `python -m app.db.init_db` to apply Alembic migrations.
+7. Start FastAPI with `uvicorn app.main:app --reload`.
+8. Serve `frontend/` with a local static server such as VS Code Live Server.
+
+Use a private, separate database for integration tests. The optional database
+connectivity test is skipped unless `CLOUDTUNE_TEST_DATABASE_URL` is supplied.
+
+## Development principles
+
+- Preserve the cream / orange / black-outline design system.
+- Keep music files in private object storage; the database stores metadata and
+  object paths, not the audio bytes.
+- Scope every library mutation by the authenticated user.
+- Treat migrations as additive and back up a database before applying them to
+  a real environment.
+- Do not add paid AI APIs or expose service-role credentials to the browser
+  without an explicit product and security decision.
+- Keep unfinished work on feature branches and use CI before integration.
