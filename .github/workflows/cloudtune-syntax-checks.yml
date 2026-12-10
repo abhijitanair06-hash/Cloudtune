@@ -2,12 +2,13 @@ name: CloudTune Syntax Checks
 
 on:
   pull_request:
-    branches: [main, feature/moment-search-taste-lab]
+    branches: [main, feature/moment-search-taste-lab, feat/device-playback-handoff]
   push:
     branches:
       - main
       - feature/moment-search-taste-lab
       - feat/device-playback-handoff
+      - feat/cloud-playlist-editing
 
 jobs:
   syntax:

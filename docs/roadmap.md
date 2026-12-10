@@ -1,129 +1,76 @@
-# CloudTune Roadmap
+# CloudTune roadmap
 
-## Phase 0 — Environment
+This roadmap reflects the vanilla-JavaScript + FastAPI product that exists in
+this repository. It replaces the old aspirational Next.js checklist.
 
-- [x] Git
-- [x] Node.js
-- [x] npm
-- [x] Python
-- [x] Docker
-- [x] Docker Compose
+## 1. Core platform
 
-## Phase 1 — Project Skeleton
+- [x] FastAPI app, configuration, logging, health and error handling
+- [x] PostgreSQL + async SQLAlchemy
+- [x] Alembic schema migrations
+- [x] Private Supabase audio and cover storage
+- [x] Authenticated song upload, streaming, metadata and owner-scoped library
+- [x] Upload validation, per-user SHA-256 duplicate detection and storage meter
+- [x] Trash, restore and permanent-delete workflows
+- [ ] Production deployment: VPS, Docker health checks, domain, Caddy and HTTPS
+- [ ] Document and rehearse backup restoration and rollback
 
-- [x] Root project
-- [x] Git repository
-- [x] Backend directory
-- [x] Frontend directory
-- [x] Documentation directory
-- [x] Infrastructure directory
-- [x] Scripts directory
+## 2. Player experience
 
-## Phase 2 — Backend
+- [x] Play, pause, previous, next and seek
+- [x] Volume, playback speed and sleep timer
+- [x] Queue, play-next, shuffle and repeat
+- [x] Preloaded two-deck transitions with crossfade fallback
+- [x] Visualizer, keyboard shortcuts and Media Session integration
+- [x] Playback position restore in the same browser
+- [ ] Browser/device compatibility test matrix for long tracks, seek and crossfade
+- [ ] Optional transcoding strategy after measuring actual device/codec problems
 
-- [ ] FastAPI application
-- [ ] API structure
-- [ ] Configuration
-- [ ] Health endpoint
-- [ ] Error handling
-- [ ] Logging
+## 3. Library and playlists
 
-## Phase 3 — Database
+- [x] Search by title, artist, album and genre
+- [x] Cloud-synced Favorites
+- [x] Create and delete playlists
+- [x] Add and remove tracks
+- [x] Rename playlists and reorder tracks (feature branch)
+- [x] Include external Listener bookmarks as playlist metadata
+- [ ] Playlist cover selection and custom artwork
+- [ ] Smart playlists based on filters such as genre, year, play count or recently added
 
-- [ ] PostgreSQL
-- [ ] SQLAlchemy
-- [ ] Alembic
-- [ ] User model
-- [ ] Song model
-- [ ] Artist model
-- [ ] Album model
-- [ ] Playlist model
-- [ ] Playlist tracks
-- [ ] Favorites
-- [ ] Listening history
-- [ ] Devices
-- [ ] Playback state
+## 4. Discovery
 
-## Phase 4 — Music Library
+- [x] Moment Search with browser-side audio-feature indexing
+- [x] Thought Search / Mind Mix from natural-language descriptions and indexed sound features
+- [x] New for You based on listening behavior and library signals
+- [x] Listener for short-clip identification and remembered-lyric search
+- [x] Karaoke / timed lyric highlighting
+- [ ] Better explainability and feedback controls for recommendations
+- [ ] Listening statistics and a personal yearly recap
 
-- [ ] Music storage
-- [ ] Upload system
-- [ ] Metadata extraction
-- [ ] Artwork extraction
-- [ ] Library scanner
-- [ ] Duplicate detection
+## 5. Accounts and device continuity
 
-## Phase 5 — Music Player
+- [x] Single-account registration bootstrap and login/logout
+- [x] HttpOnly cookie-based browser session
+- [x] Login rate limiting and request-origin checks for cookie-authenticated changes
+- [ ] Account recovery and password-change lifecycle
+- [ ] Device inventory with trusted-device naming and revocation
+- [x] Playback-state handoff foundation with a 45-second lease (feature branch)
+- [ ] Validate handoff on real Android and desktop browsers
+- [ ] WebSocket/push updates after polling-based sync is stable
 
-- [ ] Audio player
-- [ ] Play
-- [ ] Pause
-- [ ] Previous
-- [ ] Next
-- [ ] Seek
-- [ ] Volume
-- [ ] Queue
-- [ ] Shuffle
-- [ ] Repeat
-- [ ] Streaming
+## 6. Security and operations
 
-## Phase 6 — Playlists
+- [x] Environment-only database and storage credentials
+- [x] Owner-scoped library and playback APIs
+- [x] Safe storage cleanup tooling and backup script foundation
+- [ ] Verify restore into a clean staging database
+- [ ] Centralized security-event audit log
+- [ ] Monitoring, alerts and operational health checks
+- [ ] VPS firewall, SSH hardening and deployment runbook
 
-- [ ] Create playlist
-- [ ] Rename playlist
-- [ ] Delete playlist
-- [ ] Add songs
-- [ ] Remove songs
-- [ ] Reorder songs
+## Current integration sequence
 
-## Phase 7 — Discovery
-
-- [ ] Search
-- [ ] Artists
-- [ ] Albums
-- [ ] Genres
-- [ ] Favorites
-- [ ] Listening history
-
-## Phase 8 — Authentication
-
-- [ ] Login
-- [ ] Logout
-- [ ] Sessions
-- [ ] Secure cookies
-- [ ] Device management
-
-## Phase 9 — Cloud Deployment
-
-- [ ] VPS
-- [ ] Ubuntu
-- [ ] Docker deployment
-- [ ] Domain
-- [ ] DNS
-- [ ] Caddy
-- [ ] HTTPS
-
-## Phase 10 — Multi-device
-
-- [ ] Device registration
-- [ ] Playback synchronization
-- [ ] WebSockets
-- [ ] Remote playback state
-
-## Phase 11 — Security & Reliability
-
-- [ ] Firewall
-- [ ] SSH hardening
-- [ ] Backups
-- [ ] Database backups
-- [ ] Monitoring
-- [ ] Health checks
-
-## Phase 12 — Advanced Features
-
-- [ ] Lyrics
-- [ ] Audio transcoding
-- [ ] Smart playlists
-- [ ] Statistics
-- [ ] Recommendations
-- [ ] PWA improvements
+1. Finish playlist editing and validate its CI.
+2. Integrate the device playback handoff branch after two-device browser testing.
+3. Complete the account/device inventory and revocation flow.
+4. Deploy only after staging migrations, HTTPS, backups and restore tests pass.
