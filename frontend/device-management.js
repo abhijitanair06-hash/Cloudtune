@@ -41,7 +41,7 @@
         let data = null;
         try { data = await response.json(); } catch (_) { data = null; }
         if (response.status === 401) {
-            window.dispatchEvent(new Event("cloudtune:auth-expired"));
+            window.CloudTuneAuth?.expire?.();
             throw new Error("Your CloudTune session has expired.");
         }
         if (!response.ok) {
