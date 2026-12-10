@@ -258,6 +258,24 @@
                         <p class="device-inventory-note">Forgetting a browser stops playback sync only. It does not log that browser out or revoke its CloudTune login session.</p>
                     </div>
                 </details>
+                <details id="auth-session-panel" class="auth-session-panel">
+                    <summary>
+                        <span><span class="eyebrow">ACCOUNT SECURITY / LOGIN SESSIONS</span><strong>Where you're signed in</strong></span>
+                        <span class="auth-session-summary-action">MANAGE ↘</span>
+                    </summary>
+                    <div class="auth-session-body">
+                        <div class="auth-session-heading">
+                            <p class="feature-description">Review active browsers and remotely sign out sessions you no longer use.</p>
+                            <div class="auth-session-heading-actions">
+                                <button id="auth-session-refresh" class="secondary-feature-button" type="button">↻ REFRESH</button>
+                                <button id="auth-session-revoke-others" class="auth-session-revoke-others" type="button" disabled>SIGN OUT OTHERS</button>
+                            </div>
+                        </div>
+                        <p id="auth-session-message" class="feature-message" aria-live="polite">Sign in to manage active login sessions.</p>
+                        <div id="auth-session-list" class="auth-session-list"></div>
+                        <p class="auth-session-note">Remote sign-out revokes the login token on the server. The other browser is stopped on its next authenticated API request. Your current session is kept when you use SIGN OUT OTHERS.</p>
+                    </div>
+                </details>
                 <div id="library-list-mount"></div>
                 <details class="upload-details">
                     <summary>＋ ADD MUSIC TO YOUR CRATE</summary>
@@ -505,6 +523,7 @@
     <script src="app.js"></script>
     <script src="device-sync.js"></script>
     <script src="device-management.js"></script>
+    <script src="session-management.js"></script>
     <script src="recommendations.js"></script>
     <script src="listener.js"></script>
     <script src="karaoke.js"></script>
