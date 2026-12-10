@@ -67,7 +67,7 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Owner-scoped library and playback APIs
 - [x] Safe storage cleanup tooling and backup script foundation
 - [ ] Verify restore into a clean staging database
-- [ ] Centralized security-event audit log
+- [x] Account-scoped security-event audit log for login, session, password, device and handoff events
 - [ ] Monitoring, alerts and operational health checks
 - [ ] VPS firewall, SSH hardening and deployment runbook
 
@@ -75,5 +75,5 @@ this repository. It replaces the old aspirational Next.js checklist.
 
 1. Verify multi-device handoff, remote sign-out, recommendation feedback and yearly recap in real Android/desktop browsers.
 2. Add a verified email-based account recovery flow; password changes now revoke other sessions.
-3. Add an operational security-event audit log and confirm database restore into staging.
+3. Confirm database restore into staging and document audit-log retention/backup behavior.
 4. Deploy only after migrations, HTTPS, backups and restore tests pass.
