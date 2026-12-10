@@ -39,23 +39,15 @@ print(urlunsplit((scheme, parts.netloc, parts.path, parts.query, parts.fragment)
 PY
 }
 
-database_identity() {
-    python3 - "$1" <<'PY'
-import sys
-from urllib.parse import unquote, urlsplit
+PG_SOURCE_URL="${PG_SOURCE_DATABASE_URL:-${PG_DUMP_DATABASE_URL:-$(to_libpq_url "$SOURCE_URL")}}"
 
-parts = urlsplit(sys.argv[1])
-host = (parts.hostname or "").lower()
-port = parts.port or 5432
-database = unquote(parts.path.lstrip("/"))
-if not host or not database:
-    raise SystemExit("Database URL must include a host and database name.")
-print(f"{host}:{port}/{database}")
-PY
+database_identity() {
+    psql "$1" -X -A -t -v ON_ERROR_STOP=1 \
+        -c "SELECT concat_ws('/', concat_ws(':', COALESCE(inet_server_addr()::text, 'local-socket'), COALESCE(inet_server_port()::text, 'local')), current_database());"
 }
 
-source_identity="$(database_identity "$SOURCE_URL")"
-target_identity="$(database_identity "$TARGET_URL")"
+source_identity="$(database_identity "$PG_SOURCE_URL")"
+target_identity="$(database_identity "$PG_RESTORE_URL")"
 if [[ "$source_identity" == "$target_identity" ]]; then
     echo "Refusing to restore into the source database." >&2
     exit 2
