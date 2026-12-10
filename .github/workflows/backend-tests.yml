@@ -17,7 +17,6 @@ on:
       - feat/recommendation-feedback-yearly-recap
       - feat/account-password-change
       - feat/security-audit-log
-      - feat/security-audit-log
     paths:
       - "backend/**"
       - ".github/workflows/backend-tests.yml"
