@@ -88,6 +88,21 @@ async def _owned_playlist(
     return playlist
 
 
+def _apply_playlist_order(tracks: list[PlaylistTrack], requested_ids: list[int]) -> list[int]:
+    """Apply a complete permutation; reject stale or partial client snapshots."""
+    current_ids = [int(track.song_id) for track in tracks]
+    if len(requested_ids) != len(current_ids) or set(requested_ids) != set(current_ids):
+        raise HTTPException(
+            status_code=409,
+            detail="Playlist changed. Refresh it before saving a new order.",
+        )
+
+    tracks_by_song_id = {int(track.song_id): track for track in tracks}
+    for position, song_id in enumerate(requested_ids):
+        tracks_by_song_id[song_id].position = position
+    return requested_ids
+
+
 async def _playlist_payload(db: AsyncSession, playlist: UserPlaylist) -> dict:
     result = await db.execute(
         select(PlaylistTrack.song_id)
@@ -285,18 +300,7 @@ async def reorder_playlist_tracks(
         .with_for_update()
     )
     tracks = result.scalars().all()
-    current_ids = [int(track.song_id) for track in tracks]
-    requested_ids = payload.song_ids
-
-    if len(requested_ids) != len(current_ids) or set(requested_ids) != set(current_ids):
-        raise HTTPException(
-            status_code=409,
-            detail="Playlist changed. Refresh it before saving a new order.",
-        )
-
-    tracks_by_song_id = {int(track.song_id): track for track in tracks}
-    for position, song_id in enumerate(requested_ids):
-        tracks_by_song_id[song_id].position = position
+    requested_ids = _apply_playlist_order(tracks, payload.song_ids)
 
     await db.commit()
     return {
