@@ -11,6 +11,7 @@ const SHELL_ASSETS = [
     "./device-management.js",
     "./session-management.js",
     "./statistics.js",
+    "./yearly-recap.js",
     "./smart-playlists.js",
     "./recommendations.js",
     "./listener.js",
