@@ -40,6 +40,7 @@ PY
 }
 
 PG_SOURCE_URL="${PG_SOURCE_DATABASE_URL:-${PG_DUMP_DATABASE_URL:-$(to_libpq_url "$SOURCE_URL")}}"
+PG_RESTORE_URL="${PG_RESTORE_DATABASE_URL:-$(to_libpq_url "$TARGET_URL")}"
 
 database_identity() {
     psql "$1" -X -A -t -v ON_ERROR_STOP=1 \
@@ -53,7 +54,6 @@ if [[ "$source_identity" == "$target_identity" ]]; then
     exit 2
 fi
 
-PG_RESTORE_URL="${PG_RESTORE_DATABASE_URL:-$(to_libpq_url "$TARGET_URL")}"
 checksum_file="$BACKUP_FILE.sha256"
 if [[ ! -f "$checksum_file" ]]; then
     echo "Backup checksum file not found: $checksum_file" >&2
