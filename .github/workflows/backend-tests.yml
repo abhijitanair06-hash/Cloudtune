@@ -12,6 +12,7 @@ on:
       - feat/device-playback-handoff
       - feat/cloud-playlist-editing
       - feat/device-inventory
+      - feat/auth-session-management
     paths:
       - "backend/**"
       - ".github/workflows/backend-tests.yml"
