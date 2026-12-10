@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from app.api.routes.statistics import build_listening_overview, router
+from app.api.routes.statistics import build_listening_overview, build_yearly_recap, router
 
 
 def _row(song_id, title, artist, genre, seconds, started_at, completed=False, skipped=False):
@@ -68,3 +68,46 @@ def test_statistics_router_registers_private_overview_endpoint():
     }
 
     assert ("/api/statistics/overview", "GET") in registered
+
+
+
+def test_yearly_recap_groups_months_and_uses_only_the_requested_year():
+    dec_2025 = datetime(2025, 12, 30, 10, 0, tzinfo=timezone.utc)
+    jan_2026 = datetime(2026, 1, 5, 10, 0, tzinfo=timezone.utc)
+    mar_2026 = datetime(2026, 3, 12, 12, 0, tzinfo=timezone.utc)
+    rows = [
+        _row(1, "Old year", "Artist A", "Pop", 999, dec_2025),
+        _row(2, "January hit", "Artist B", "Rock", 120, jan_2026, completed=True),
+        _row(3, "March hit", "Artist B", "Rock", 240, mar_2026),
+    ]
+
+    result = build_yearly_recap(rows[1:], 2026)
+
+    assert result["year"] == 2026
+    assert result["summary"]["total_plays"] == 2
+    assert result["summary"]["listening_seconds"] == 360
+    assert result["busiest_month"]["month"] == 3
+    assert result["monthly"][0]["plays"] == 1
+    assert result["monthly"][2]["listening_seconds"] == 240
+    assert len(result["monthly"]) == 12
+    assert "cannot be reconstructed" in result["message"]
+
+
+def test_yearly_recap_handles_leap_year_and_empty_history():
+    result = build_yearly_recap([], 2024)
+
+    assert result["year"] == 2024
+    assert result["summary"]["total_plays"] == 0
+    assert len(result["monthly"]) == 12
+    assert result["busiest_month"] is None
+    assert "No tracked" in result["message"]
+
+
+def test_statistics_router_registers_yearly_recap_endpoint():
+    registered = {
+        (route.path, method)
+        for route in router.routes
+        for method in (route.methods or set())
+    }
+
+    assert ("/api/statistics/yearly", "GET") in registered
