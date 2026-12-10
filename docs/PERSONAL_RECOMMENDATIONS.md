@@ -16,7 +16,7 @@ CloudTune replaces Taste Lab in the frontend with a behavioral recommendation fe
 
 Each play creates a row in `listening_sessions`. Repeated plays are separate sessions; listening progress updates cumulative listened seconds and records completion or skip flags. Every update is tied to the logged-in user's account.
 
-The recommendation endpoint is `GET /api/recommendations/for-you?limit=12`. The listening endpoints are `POST /api/recommendations/listening/start` and `PUT /api/recommendations/listening/{session_key}`. All require the CloudTune bearer token.
+The recommendation endpoint is `GET /api/recommendations/for-you?limit=12`. The listening endpoints are `POST /api/recommendations/listening/start` and `PUT /api/recommendations/listening/{session_key}`. All require an active CloudTune login session (HttpOnly browser cookie or an explicitly supported authenticated API client).
 
 ## Setup
 
@@ -35,7 +35,7 @@ Refresh the frontend with Ctrl+F5. The home page's **New for You** section loads
 
 - Playback history begins accumulating after this version is installed. CloudTune did not previously store a complete per-user play history, so old listening behavior cannot be reconstructed reliably; early recommendations may include tracks the user heard before this update.
 - Recommendations are only as broad as the songs already present in CloudTune's database/storage catalogue. This code does not import or fetch an outside music catalogue. If every current catalogue track has been played or saved, the feed asks for more tracks to be added.
-- The score is a transparent heuristic, not a trained deep-learning model. It improves as more listening history and multiple-user catalogue activity become available.
+- The score is a transparent heuristic, not a trained deep-learning model. It improves as this account records more listening history and adds richer artist/genre metadata to its library.
 - Tracks are excluded from New for You once the current user has a recorded play session for them or has saved them to Favorites.
 
 ## Safety and cost
