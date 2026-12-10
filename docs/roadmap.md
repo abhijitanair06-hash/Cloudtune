@@ -44,9 +44,9 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] New for You based on listening behavior and library signals
 - [x] Listener for short-clip identification and remembered-lyric search
 - [x] Karaoke / timed lyric highlighting
-- [ ] Better explainability and feedback controls for recommendations
+- [x] Recommendation feedback controls with per-account likes/dislikes and undo
 - [x] Listening statistics with personal totals, recent plays, rankings and daily trends
-- [ ] Personal yearly recap
+- [x] Calendar-year listening recap from recorded play history
 
 ## 5. Accounts and device continuity
 
