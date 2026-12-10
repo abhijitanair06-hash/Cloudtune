@@ -208,6 +208,7 @@
         }
 
         eventRefreshButton.disabled = true;
+        eventMessage.classList.remove("is-error");
         eventPanel.setAttribute("aria-busy", "true");
         try {
             const events = await request("/api/auth/security-events?limit=50");
