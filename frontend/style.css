@@ -155,7 +155,7 @@ button:disabled { opacity: .5; cursor: wait; }
 .upload-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
 .upload-section input[type="file"] { margin-bottom: 12px; }
 .upload-section .file-label { margin-top: 10px; }
-.playlist-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-top: 22px; }
+.playlist-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-top: 22px; }
 .playlist-card { min-width: 0; padding: 8px; text-align: left; border: var(--line); box-shadow: var(--shadow); background: var(--paper-light); }
 .playlist-card:hover, .playlist-card.is-selected { background: var(--gold); }
 .playlist-art { height: 140px; display: flex; justify-content: center; align-items: center; border: 1px solid var(--ink); background: var(--playlist-color, #067e8d); color: rgba(248,244,231,.85); font-size: 72px; line-height: 1; }
@@ -1975,7 +1975,7 @@ button:disabled { opacity: .5; cursor: wait; }
 .listening-stat-day small { color: var(--muted); font: 7px "Courier New", monospace; }
 .listening-stats-columns {
     display: grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-columns: repeat(3,minmax(0,1fr));
     gap: 10px;
 }
 .listening-stats-list-panel { min-width: 0; margin-top: 10px; }
