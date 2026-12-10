@@ -71,4 +71,3 @@ else:
 from app.models.auth_session import UserAuthSession  # noqa: F401
 from app.models.smart_playlist import SmartPlaylist  # noqa: F401
 from app.models.recommendation_feedback import RecommendationFeedback  # noqa: F401
-from app.models.recommendation_feedback import RecommendationFeedback  # noqa: F401
