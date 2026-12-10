@@ -2113,7 +2113,11 @@ async function intelligenceRequest(path, options = {}) {
     let data = {};
     try { data = await response.json(); } catch { data = {}; }
     if (response.status === 401) cloudTuneHandleExpiredSession();
-    if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`);
+    if (!response.ok) {
+        const error = new Error(data.detail || `Request failed (${response.status})`);
+        error.status = response.status;
+        throw error;
+    }
     return data;
 }
 
