@@ -4,6 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.jwt import get_current_user
@@ -138,6 +139,9 @@ def build_smart_playlist_tracks(
         last_played = stats.get("last_played_at")
         if last_played is not None and last_played.tzinfo is None:
             last_played = last_played.replace(tzinfo=timezone.utc)
+        created_at = song.created_at
+        if created_at is not None and created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=timezone.utc)
 
         genre = (song.genre or "").casefold()
         artist = (song.artist or "").casefold()
@@ -167,7 +171,7 @@ def build_smart_playlist_tracks(
             "play_count": plays,
             "listened_seconds": round(listened_seconds, 1),
             "last_played_at": last_played.isoformat() if last_played else None,
-            "_created_at": song.created_at,
+            "_created_at": created_at,
             "_last_played": last_played,
         })
 
@@ -248,7 +252,14 @@ async def create_smart_playlist(
         rules=payload.rules.model_dump(exclude_none=True),
     )
     db.add(playlist)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="You already have a smart playlist with that name",
+        )
     await db.refresh(playlist)
     return _smart_playlist_payload(playlist)
 
@@ -278,7 +289,14 @@ async def update_smart_playlist(
     if payload.rules is not None:
         playlist.rules = payload.rules.model_dump(exclude_none=True)
 
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="You already have a smart playlist with that name",
+        )
     await db.refresh(playlist)
     return _smart_playlist_payload(playlist)
 
