@@ -10,8 +10,7 @@ CloudTune replaces Taste Lab in the frontend with a behavioral recommendation fe
 - Skips: switching away before halfway, after some listening, is a negative signal.
 - Favorites: favorites strengthen artist and genre preference signals.
 - Artist and genre affinity: unheard songs sharing details with positively engaged tracks rank higher.
-- Catalogue popularity: plays by all users contribute to the global popularity signal.
-- Collaborative overlap: if other CloudTune listeners replay tracks the current user replays, songs they listen to can rank higher too.
+- The ranking is private to the signed-in account; no global or cross-user play totals are used.
 
 ## Data model
 
