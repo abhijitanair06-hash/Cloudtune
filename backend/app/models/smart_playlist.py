@@ -1,4 +1,14 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, JSON, String, func
+from sqlalchemy import (
+    Column,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    JSON,
+    String,
+    func,
+    text,
+)
 
 from app.db.database import Base
 
@@ -7,6 +17,14 @@ class SmartPlaylist(Base):
     """A saved rule set whose track list is evaluated from the user's own library."""
 
     __tablename__ = "smart_playlists"
+    __table_args__ = (
+        Index(
+            "uq_smart_playlists_user_name_ci",
+            "user_id",
+            text("lower(name)"),
+            unique=True,
+        ),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(
