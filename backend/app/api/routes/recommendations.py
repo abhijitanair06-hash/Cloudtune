@@ -1,16 +1,19 @@
 import math
 import re
 from collections import defaultdict
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.jwt import get_current_user
 from app.db.database import get_db
 from app.models.library import Favorite
 from app.models.recommendation import ListeningSession
+from app.models.recommendation_feedback import RecommendationFeedback
 from app.models.song import Song
 
 
@@ -27,6 +30,10 @@ class ListeningProgress(BaseModel):
     last_position_seconds: float = Field(ge=0, le=86400)
     completed: bool = False
     skipped: bool = False
+
+
+class RecommendationFeedbackInput(BaseModel):
+    sentiment: Literal["like", "dislike"]
 
 
 def _user_id(current_user: dict) -> int:
@@ -60,6 +67,52 @@ def _safe_weight(stats: dict) -> float:
         - skip_rate * 0.75
     )
     return max(0.15, score)
+
+
+def build_recommendation_feedback_signals(
+    feedback_rows: list[RecommendationFeedback],
+    songs_by_id: dict[int, Song],
+) -> dict:
+    """Build account-local artist/genre boosts and dislikes from explicit votes."""
+    artist_boosts: dict[str, float] = defaultdict(float)
+    genre_boosts: dict[str, float] = defaultdict(float)
+    disliked_artists: set[str] = set()
+    disliked_genres: set[str] = set()
+    rated_song_ids: set[int] = set()
+    liked_count = 0
+    disliked_count = 0
+
+    for feedback in feedback_rows:
+        song_id = int(feedback.song_id)
+        rated_song_ids.add(song_id)
+        song = songs_by_id.get(song_id)
+        if song is None:
+            continue
+
+        artist = _normalise(song.artist)
+        genre = _normalise(song.genre)
+        if feedback.sentiment == "like":
+            liked_count += 1
+            if artist:
+                artist_boosts[artist] += 2.0
+            if genre:
+                genre_boosts[genre] += 2.0
+        elif feedback.sentiment == "dislike":
+            disliked_count += 1
+            if artist:
+                disliked_artists.add(artist)
+            if genre:
+                disliked_genres.add(genre)
+
+    return {
+        "artist_boosts": dict(artist_boosts),
+        "genre_boosts": dict(genre_boosts),
+        "disliked_artists": disliked_artists,
+        "disliked_genres": disliked_genres,
+        "rated_song_ids": rated_song_ids,
+        "liked_count": liked_count,
+        "disliked_count": disliked_count,
+    }
 
 
 @router.post("/listening/start")
@@ -138,6 +191,111 @@ async def update_listening_session(
     }
 
 
+@router.put("/feedback/{song_id}")
+async def save_recommendation_feedback(
+    song_id: int,
+    payload: RecommendationFeedbackInput,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Save an explicit preference for one track in the user's own catalogue."""
+    user_id = _user_id(current_user)
+    song_result = await db.execute(
+        select(Song).where(
+            Song.id == song_id,
+            Song.uploaded_by == user_id,
+            Song.is_deleted.is_(False),
+        )
+    )
+    if song_result.scalar_one_or_none() is None:
+        raise HTTPException(status_code=404, detail="Song not found in your library")
+
+    result = await db.execute(
+        select(RecommendationFeedback).where(
+            RecommendationFeedback.user_id == user_id,
+            RecommendationFeedback.song_id == song_id,
+        )
+    )
+    feedback = result.scalar_one_or_none()
+    if feedback is None:
+        feedback = RecommendationFeedback(
+            user_id=user_id,
+            song_id=song_id,
+            sentiment=payload.sentiment,
+        )
+        db.add(feedback)
+    else:
+        feedback.sentiment = payload.sentiment
+
+    try:
+        await db.commit()
+    except IntegrityError:
+        # A second tab may submit feedback for the same song at the same time.
+        await db.rollback()
+        result = await db.execute(
+            select(RecommendationFeedback).where(
+                RecommendationFeedback.user_id == user_id,
+                RecommendationFeedback.song_id == song_id,
+            )
+        )
+        feedback = result.scalar_one_or_none()
+        if feedback is None:
+            raise HTTPException(status_code=409, detail="Feedback changed. Refresh and try again.")
+        feedback.sentiment = payload.sentiment
+        await db.commit()
+
+    return {"status": "success", "song_id": song_id, "sentiment": payload.sentiment}
+
+
+@router.delete("/feedback/{song_id}")
+async def clear_recommendation_feedback(
+    song_id: int,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = _user_id(current_user)
+    result = await db.execute(
+        select(RecommendationFeedback).where(
+            RecommendationFeedback.user_id == user_id,
+            RecommendationFeedback.song_id == song_id,
+        )
+    )
+    feedback = result.scalar_one_or_none()
+    if feedback is not None:
+        await db.delete(feedback)
+        await db.commit()
+    return {"status": "success", "song_id": song_id, "cleared": feedback is not None}
+
+
+@router.get("/feedback")
+async def list_recommendation_feedback(
+    limit: int = Query(default=20, ge=1, le=100),
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = _user_id(current_user)
+    result = await db.execute(
+        select(RecommendationFeedback, Song)
+        .join(Song, Song.id == RecommendationFeedback.song_id)
+        .where(
+            RecommendationFeedback.user_id == user_id,
+            Song.uploaded_by == user_id,
+        )
+        .order_by(RecommendationFeedback.updated_at.desc(), RecommendationFeedback.id.desc())
+        .limit(limit)
+    )
+    return [
+        {
+            "song_id": song.id,
+            "title": song.title,
+            "artist": song.artist,
+            "sentiment": feedback.sentiment,
+            "updated_at": feedback.updated_at.isoformat() if feedback.updated_at else None,
+        }
+        for feedback, song in result.all()
+    ]
+
+
 @router.get("/for-you")
 async def get_personal_recommendations(
     limit: int = Query(default=12, ge=1, le=30),
@@ -181,6 +339,14 @@ async def get_personal_recommendations(
     )
     favorite_ids = {int(song_id) for song_id in favorites_result.scalars().all()}
 
+    feedback_result = await db.execute(
+        select(RecommendationFeedback).where(RecommendationFeedback.user_id == user_id)
+    )
+    feedback_signals = build_recommendation_feedback_signals(
+        feedback_result.scalars().all(),
+        {int(song.id): song for song in catalogue},
+    )
+
     # Build preference signals from tracks the user actually listens to.
     artist_affinity: dict[str, float] = defaultdict(float)
     genre_affinity: dict[str, float] = defaultdict(float)
@@ -208,6 +374,13 @@ async def get_personal_recommendations(
         if genre:
             genre_affinity[genre] += weight
 
+    # Explicit likes strengthen artist/genre affinity; dislikes are applied
+    # as a modest penalty to candidates from those artists or genres.
+    for artist, weight in feedback_signals["artist_boosts"].items():
+        artist_affinity[artist] += weight
+    for genre, weight in feedback_signals["genre_boosts"].items():
+        genre_affinity[genre] += weight
+
     # Favorites are a positive signal, even when their replay history is small.
     for song_id in favorite_ids:
         song = song_by_id.get(song_id)
@@ -222,7 +395,7 @@ async def get_personal_recommendations(
 
     max_artist = max(artist_affinity.values(), default=0.0)
     max_genre = max(genre_affinity.values(), default=0.0)
-    heard_or_saved = heard_ids | favorite_ids
+    heard_or_saved = heard_ids | favorite_ids | feedback_signals["rated_song_ids"]
     unheard = [
         song for song in catalogue
         if int(song.id) not in heard_or_saved
@@ -235,16 +408,21 @@ async def get_personal_recommendations(
         genre = _normalise(song.genre)
         artist_score = (artist_affinity.get(artist, 0.0) / max_artist) if artist and max_artist else 0.0
         genre_score = (genre_affinity.get(genre, 0.0) / max_genre) if genre and max_genre else 0.0
-        score = artist_score * 0.55 + genre_score * 0.45
+        artist_disliked = artist in feedback_signals["disliked_artists"] if artist else False
+        genre_disliked = genre in feedback_signals["disliked_genres"] if genre else False
+        penalty = (0.30 if artist_disliked else 0.0) + (0.20 if genre_disliked else 0.0)
+        score = max(0.0, artist_score * 0.55 + genre_score * 0.45 - penalty)
         contributors = [
             (artist_score * 0.55, "artist"),
             (genre_score * 0.45, "genre"),
         ]
         strongest = max(contributors)[1]
-        if strongest == "artist" and artist_score > 0:
-            reason = "Same artist as a track you come back to."
+        if artist_disliked or genre_disliked:
+            reason = "Adjusted down because you asked for less from a similar artist or genre."
+        elif strongest == "artist" and artist_score > 0:
+            reason = "Same artist as a track you come back to or liked."
         elif strongest == "genre" and genre_score > 0:
-            reason = "Matches a genre you tend to listen to."
+            reason = "Matches a genre you tend to listen to or liked."
         else:
             reason = "An unheard track from your cloud catalogue."
 
@@ -273,6 +451,8 @@ async def get_personal_recommendations(
         "completed_plays": completed_plays,
         "skipped_plays": skipped_plays,
         "tracks_replayed": sum(1 for stats in user_stats.values() if stats["plays"] > 1),
+        "recommendation_likes": feedback_signals["liked_count"],
+        "recommendation_dislikes": feedback_signals["disliked_count"],
     }
 
     if not catalogue:
