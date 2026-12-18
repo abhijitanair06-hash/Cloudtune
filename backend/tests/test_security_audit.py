@@ -33,6 +33,20 @@ def test_security_event_details_allow_only_safe_counters_and_flags():
     }
 
 
+def test_password_reset_is_an_allowed_audit_event():
+    db = _FakeDb()
+    event = record_security_event(
+        db,
+        user_id=12,
+        event_type="password_reset",
+        description="The account password was reset using email recovery.",
+        device_name="Email recovery",
+    )
+    assert event.event_type == "password_reset"
+    assert event.details is None
+    assert len(db.items) == 1
+
+
 def test_security_event_writer_adds_minimal_account_scoped_record():
     db = _FakeDb()
 
