@@ -9,6 +9,7 @@ SECURITY_EVENT_TYPES = frozenset({
     "remote_sign_out",
     "other_sessions_revoked",
     "password_changed",
+    "password_reset",
     "device_registered",
     "device_renamed",
     "device_forgotten",

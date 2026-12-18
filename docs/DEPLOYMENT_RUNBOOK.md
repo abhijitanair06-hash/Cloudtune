@@ -35,6 +35,27 @@ secrets, requires a non-loopback PostgreSQL host, checks Supabase HTTPS
 configuration and rejects wildcard/non-HTTPS production CORS origins. It never
 prints secret values and makes no database or service changes.
 
+## Email recovery delivery
+
+Email-based recovery is optional and remains disabled until all server-side
+SMTP settings and `PUBLIC_APP_URL` are configured:
+
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`
+- `SMTP_FROM_EMAIL`, plus exactly one secure transport:
+  `SMTP_STARTTLS=true` (default, normally port 587), or
+  `SMTP_STARTTLS=false` and `SMTP_USE_SSL=true` (implicit TLS, normally port 465).
+- `PUBLIC_APP_URL` (HTTPS in production; localhost HTTP is permitted only for local development).
+
+The preflight rejects partial SMTP configurations, insecure reset URLs and
+ambiguous transport settings. Leave all SMTP sender/credential/app URL values
+blank to keep email recovery disabled.
+
+Never put SMTP credentials in frontend JavaScript or commit them. Before
+enabling recovery, send a staging test email, verify that the link opens the
+correct app origin, confirm expired and previously used links are rejected,
+and confirm that a successful reset invalidates every active login session.
+Use a sender/domain authorized by the chosen mail provider.
+
 ## Staging release sequence
 
 1. Back up the current staging PostgreSQL database with
@@ -42,7 +63,7 @@ prints secret values and makes no database or service changes.
 2. Record the current Git commit and Alembic revision.
 3. Deploy the candidate container/image to staging only.
 4. Apply migrations with `python -m app.db.init_db` (the CI pipeline verifies
-   the full revision chain through `0009_security_events`).
+   the full revision chain through `0010_password_reset_tokens`).
 5. Run API smoke tests: health, login, song listing, stream URL generation,
    favorites/playlists, smart crates, recommendations, sessions, security
    activity and statistics.

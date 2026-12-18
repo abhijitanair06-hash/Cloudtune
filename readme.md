@@ -81,7 +81,8 @@ result.
   revoking one session, signing out other sessions and rotating the current
   session after a password change.
 - Password change verifies the current password, enforces password policy and
-  revokes other sessions. Email-based account recovery is not implemented yet.
+  revokes other sessions. Email recovery uses SHA-256-hashed, single-use,
+  30-minute tokens; successful recovery revokes all active login sessions.
 - The account security activity page records security-relevant events without
   storing passwords, bearer tokens or raw IP addresses in event metadata.
 - A registered-device inventory supports naming and forgetting playback-sync
@@ -92,6 +93,17 @@ result.
   stream URL after the user confirms the handoff. This is merged into `main`,
   but still needs real Android/desktop browser testing against the live
   Supabase project.
+
+### Email account recovery
+- Password-reset requests use the same response for known and unknown email
+  addresses. Requests and confirmations are rate-limited.
+- Raw tokens are sent only in email links; only SHA-256 token hashes are stored.
+  Links expire after 30 minutes and become invalid after use or a newer request.
+- Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`,
+  `SMTP_FROM_EMAIL`, `SMTP_STARTTLS` or `SMTP_USE_SSL`, and
+  `PUBLIC_APP_URL` in the protected backend environment to enable delivery.
+- The reset token is carried in the URL fragment, removed from the address bar
+  after the app reads it, and held in memory only.
 
 ### Statistics and personal recommendations
 - Account-scoped listening statistics include listening time, completed/skipped

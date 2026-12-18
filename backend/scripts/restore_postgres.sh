@@ -7,8 +7,7 @@ set -euo pipefail
 BACKUP_FILE="${BACKUP_FILE:-}"
 SOURCE_URL="${SOURCE_DATABASE_URL:-${DATABASE_URL:-}}"
 TARGET_URL="${RESTORE_DATABASE_URL:-}"
-EXPECTED_HEAD="${EXPECTED_ALEMBIC_REVISION:-0009_security_events}"
-
+EXPECTED_HEAD="${EXPECTED_ALEMBIC_REVISION:-0010_password_reset_tokens}"
 if [[ -z "$BACKUP_FILE" || ! -f "$BACKUP_FILE" ]]; then
     echo "Set BACKUP_FILE to an existing PostgreSQL custom-format dump." >&2
     exit 2

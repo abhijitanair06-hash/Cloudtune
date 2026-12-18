@@ -55,7 +55,8 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Single-account registration bootstrap and login/logout
 - [x] HttpOnly cookie-based browser session
 - [x] Login rate limiting and request-origin checks for cookie-authenticated changes
-- [ ] Email-based account recovery
+- [x] Hashed, expiring, single-use email password recovery flow (SMTP configuration required to send mail)
+- [ ] Configure SMTP and verify real recovery email delivery in staging
 - [x] Authenticated password change with current-password verification and other-session revocation
 - [x] Playback-sync device inventory with editable browser names and forget controls
 - [x] Server-backed authentication sessions with per-browser remote sign-out
@@ -81,5 +82,5 @@ this repository. It replaces the old aspirational Next.js checklist.
 
 1. Run real Android/desktop browser checks for playback transitions, handoff, remote sign-out, PWA installation and signed Supabase streams.
 2. Rehearse PostgreSQL restore and application rollback against a clean staging environment; validate orphan cleanup against a non-production bucket before any deletion.
-3. Add a verified email-based account recovery flow.
+3. Configure SMTP and verify email delivery for the implemented recovery flow.
 4. Configure monitoring/alerts, HTTPS, firewall and SSH hardening, then deploy only after staging acceptance.

@@ -2558,3 +2558,28 @@ button:disabled { opacity: .5; cursor: wait; }
     .security-event-heading { align-items: flex-start; flex-direction: column; }
     .security-event-heading button { width: 100%; }
 }
+
+.login-box .login-text-button {
+    display: block;
+    width: 100%;
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    border: 1px dashed var(--muted);
+    background: transparent !important;
+    color: var(--muted);
+    font: 900 9px "Courier New", monospace;
+    letter-spacing: .7px;
+}
+.login-box .login-text-button:hover {
+    background: var(--ink) !important;
+    color: var(--paper) !important;
+}
+.login-recovery-form {
+    margin-top: 12px;
+}
+.login-recovery-form[hidden] {
+    display: none !important;
+}
+#login-message.is-success {
+    color: #28613b;
+}
