@@ -15,6 +15,12 @@ class PasswordResetToken(Base):
             "used_at",
             "expires_at",
         ),
+        Index(
+            "ix_password_reset_tokens_user_created",
+            "user_id",
+            "created_at",
+        ),
+        Index("ix_password_reset_tokens_expires_at", "expires_at"),
     )
 
     id = Column(Integer, primary_key=True)
