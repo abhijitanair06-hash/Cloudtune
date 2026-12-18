@@ -71,6 +71,7 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Dry-run-first orphaned Supabase Storage cleanup with UUID allowlist and explicit deletion confirmation
 - [x] PostgreSQL backup/restore scripts with CI restore to a separate disposable database
 - [x] Separate liveness and readiness probes (database query + storage configuration check)
+- [x] Request correlation across Nginx and FastAPI with sanitized access timing logs
 - [x] Production preflight script and deployment/rollback runbook
 - [x] Account-scoped security-event audit log for login, session, password, device and handoff events
 - [x] Dry-run-first audit-event retention tooling; no automatic destructive schedule

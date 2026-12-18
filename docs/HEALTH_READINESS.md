@@ -40,3 +40,16 @@ healthcheck:
 
 Configure the reverse proxy/load balancer to route user traffic only to ready
 instances, while still allowing the liveness check to recover the process.
+
+## Request correlation and access logs
+
+The Nginx edge creates a 32-character request ID for each request, forwards it
+to FastAPI as `X-Request-ID`, and includes it in its access log. FastAPI
+validates the incoming format, returns the same ID in the response header, and
+logs the matched route template, method, status code and elapsed time.
+
+Application request logs deliberately omit query strings, request bodies,
+cookies, authorization headers and client IP addresses. Nginx access logs use
+the normalized URI without query parameters and omit client IP, referrer and
+user-agent fields. A direct request to the loopback-bound API with a missing
+or malformed ID receives a new server-generated ID.
