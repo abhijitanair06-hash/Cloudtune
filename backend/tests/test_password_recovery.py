@@ -117,7 +117,7 @@ def test_known_account_creates_only_a_hashed_token_and_queues_email(monkeypatch)
     monkeypatch.setattr(auth, "password_recovery_is_configured", lambda: True)
     monkeypatch.setattr(auth.secrets, "token_urlsafe", lambda _length: "x" * 64)
     user = SimpleNamespace(id=7, email="owner@example.test")
-    db = FakeDb([FakeResult(user), FakeResult(0), FakeResult(None)])
+    db = FakeDb([FakeResult(user), FakeResult(None), FakeResult(0), FakeResult(None)])
     tasks = BackgroundTasks()
 
     result = call_route(
@@ -137,6 +137,26 @@ def test_known_account_creates_only_a_hashed_token_and_queues_email(monkeypatch)
     assert db.commits == 1
     assert len(tasks.tasks) == 1
     assert tasks.tasks[0].args == ("owner@example.test", "x" * 64)
+
+
+def test_account_request_limit_does_not_create_another_token(monkeypatch):
+    monkeypatch.setattr(auth, "password_recovery_is_configured", lambda: True)
+    user = SimpleNamespace(id=7, email="owner@example.test")
+    db = FakeDb([FakeResult(user), FakeResult(None), FakeResult(3)])
+    tasks = BackgroundTasks()
+
+    result = call_route(
+        auth.request_password_reset,
+        make_request(),
+        PasswordResetRequest(email="owner@example.test"),
+        tasks,
+        db,
+    )
+
+    assert result == auth._generic_password_reset_response()
+    assert db.commits == 0
+    assert not db.added
+    assert not tasks.tasks
 
 
 def test_password_reset_confirmation_changes_password_and_revokes_sessions(monkeypatch):
