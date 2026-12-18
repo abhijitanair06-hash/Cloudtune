@@ -44,7 +44,7 @@ bash backend/scripts/restore_postgres.sh
 
 The restore script checks the SHA-256 checksum, restores the custom archive,
 and checks the restored Alembic revision (currently
-`0009_security_events`). Never point it at the live source database. Test
+`0010_password_reset_tokens`). Never point it at the live source database. Test
 restores against staging and check API login, library ownership, music stream
 URLs and playback before relying on a disaster-recovery process.
 
