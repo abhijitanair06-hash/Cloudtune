@@ -1,6 +1,6 @@
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -44,13 +44,23 @@ class Settings(BaseSettings):
 
     @field_validator("public_app_url")
     @classmethod
-    def validate_public_app_url(cls, value: str) -> str:
+    def validate_public_app_url(
+        cls,
+        value: str,
+        info: ValidationInfo,
+    ) -> str:
         value = value.strip().rstrip("/")
         if not value:
             return ""
         parsed = urlsplit(value)
         local_hosts = {"localhost", "127.0.0.1"}
-        is_local_http = parsed.scheme == "http" and parsed.hostname in local_hosts
+        environment = str(info.data.get("environment", "development")).strip().lower()
+        development = environment in {"development", "dev", "local", "test"}
+        is_local_http = (
+            parsed.scheme == "http"
+            and parsed.hostname in local_hosts
+            and development
+        )
         is_https = parsed.scheme == "https" and bool(parsed.hostname)
         if (
             not (is_https or is_local_http)
@@ -60,7 +70,7 @@ class Settings(BaseSettings):
             or parsed.fragment
         ):
             raise ValueError(
-                "PUBLIC_APP_URL must be an HTTPS origin (or localhost HTTP in development)"
+                "PUBLIC_APP_URL must use HTTPS; localhost HTTP is allowed only in development"
             )
         return value
 
