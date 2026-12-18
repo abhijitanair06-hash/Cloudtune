@@ -87,7 +87,7 @@ def test_unknown_email_receives_generic_response(monkeypatch):
     result = call_route(
         auth.request_password_reset,
         make_request(),
-        PasswordResetRequest(email="missing@example.test"),
+        PasswordResetRequest(email="missing@example.com"),
         tasks,
         db,
     )
@@ -106,7 +106,7 @@ def test_unconfigured_mailer_does_not_query_for_account(monkeypatch):
     result = call_route(
         auth.request_password_reset,
         make_request(),
-        PasswordResetRequest(email="missing@example.test"),
+        PasswordResetRequest(email="missing@example.com"),
         BackgroundTasks(),
         NoQueryDb(),
     )
@@ -116,14 +116,14 @@ def test_unconfigured_mailer_does_not_query_for_account(monkeypatch):
 def test_known_account_creates_only_a_hashed_token_and_queues_email(monkeypatch):
     monkeypatch.setattr(auth, "password_recovery_is_configured", lambda: True)
     monkeypatch.setattr(auth.secrets, "token_urlsafe", lambda _length: "x" * 64)
-    user = SimpleNamespace(id=7, email="owner@example.test")
+    user = SimpleNamespace(id=7, email="owner@example.com")
     db = FakeDb([FakeResult(user), FakeResult(None), FakeResult(0), FakeResult(None)])
     tasks = BackgroundTasks()
 
     result = call_route(
         auth.request_password_reset,
         make_request(),
-        PasswordResetRequest(email="owner@example.test"),
+        PasswordResetRequest(email="owner@example.com"),
         tasks,
         db,
     )
@@ -136,19 +136,19 @@ def test_known_account_creates_only_a_hashed_token_and_queues_email(monkeypatch)
     assert token_rows[0].expires_at - token_rows[0].created_at == timedelta(minutes=30)
     assert db.commits == 1
     assert len(tasks.tasks) == 1
-    assert tasks.tasks[0].args == ("owner@example.test", "x" * 64)
+    assert tasks.tasks[0].args == ("owner@example.com", "x" * 64)
 
 
 def test_account_request_limit_does_not_create_another_token(monkeypatch):
     monkeypatch.setattr(auth, "password_recovery_is_configured", lambda: True)
-    user = SimpleNamespace(id=7, email="owner@example.test")
+    user = SimpleNamespace(id=7, email="owner@example.com")
     db = FakeDb([FakeResult(user), FakeResult(None), FakeResult(3)])
     tasks = BackgroundTasks()
 
     result = call_route(
         auth.request_password_reset,
         make_request(),
-        PasswordResetRequest(email="owner@example.test"),
+        PasswordResetRequest(email="owner@example.com"),
         tasks,
         db,
     )
