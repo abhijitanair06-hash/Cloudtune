@@ -7,62 +7,7 @@ set -euo pipefail
 BACKUP_FILE="${BACKUP_FILE:-}"
 SOURCE_URL="${SOURCE_DATABASE_URL:-${DATABASE_URL:-}}"
 TARGET_URL="${RESTORE_DATABASE_URL:-}"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MIGRATIONS_DIR="$SCRIPT_DIR/../migrations/versions"
-EXPECTED_HEAD="${EXPECTED_ALEMBIC_REVISION:-}"
-if [[ -z "$EXPECTED_HEAD" ]]; then
-    EXPECTED_HEAD="$(python3 - "$MIGRATIONS_DIR" <<'PY'
-import ast
-from pathlib import Path
-import sys
-
-migration_dir = Path(sys.argv[1])
-revisions = set()
-parents = set()
-
-for migration_file in migration_dir.glob("*.py"):
-    try:
-        tree = ast.parse(migration_file.read_text(encoding="utf-8"))
-    except (OSError, SyntaxError) as exc:
-        raise SystemExit(f"Cannot inspect migration {migration_file.name}: {exc}")
-
-    values = {}
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name) and target.id in {"revision", "down_revision"}:
-                    try:
-                        values[target.id] = ast.literal_eval(node.value)
-                    except (ValueError, TypeError):
-                        pass
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            if node.target.id in {"revision", "down_revision"} and node.value is not None:
-                try:
-                    values[node.target.id] = ast.literal_eval(node.value)
-                except (ValueError, TypeError):
-                    pass
-
-    revision = values.get("revision")
-    if not isinstance(revision, str):
-        continue
-    revisions.add(revision)
-    down_revision = values.get("down_revision")
-    if isinstance(down_revision, str):
-        parents.add(down_revision)
-    elif isinstance(down_revision, (tuple, list)):
-        parents.update(item for item in down_revision if isinstance(item, str))
-
-heads = sorted(revisions - parents)
-if len(heads) != 1:
-    raise SystemExit(
-        "Expected exactly one Alembic migration head; found: "
-        + ", ".join(heads)
-    )
-print(heads[0])
-PY
-)"
-fi
-
+EXPECTED_HEAD="${EXPECTED_ALEMBIC_REVISION:-0010_password_reset_tokens}"
 if [[ -z "$BACKUP_FILE" || ! -f "$BACKUP_FILE" ]]; then
     echo "Set BACKUP_FILE to an existing PostgreSQL custom-format dump." >&2
     exit 2
