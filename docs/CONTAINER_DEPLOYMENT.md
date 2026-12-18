@@ -106,6 +106,9 @@ expose ports 5432, 8000 or 8080 publicly. Set `CORS_ORIGINS` and
   reachable.
 - PostgreSQL uses `pg_isready`.
 - Docker JSON logs rotate at 10 MB with five files retained per service.
+- FastAPI access records include a shared request ID, route, status and
+  duration; Uvicorn's default query-bearing access logger is disabled.
+  Nginx emits sanitized access records with the same request ID.
 - Inspect with `docker compose --env-file .env -f infrastructure/docker-compose.yml ps` and
   `docker compose --env-file .env -f infrastructure/docker-compose.yml logs --tail 100 api frontend postgres`.
 
