@@ -85,12 +85,11 @@ jobs:
           BACKUP_HOST_DIR: /tmp/cloudtune-backups-ci
         run: |
           set -euo pipefail
-          mkdir -p "$BACKUP_HOST_DIR"
-          chmod 700 "$BACKUP_HOST_DIR"
+          sudo install -d -o root -g root -m 0700 "$BACKUP_HOST_DIR"
           compose=(docker compose -f infrastructure/docker-compose.yml)
           cleanup() {
             "${compose[@]}" down --volumes --remove-orphans
-            rm -rf "$BACKUP_HOST_DIR"
+            sudo rm -rf "$BACKUP_HOST_DIR"
           }
           trap cleanup EXIT
 
@@ -170,14 +169,12 @@ jobs:
           # Run the opt-in backup service against the disposable Compose DB,
           # then verify the archive and checksum with the matching PostgreSQL client.
           "${compose[@]}" run --rm -T backup
-          backup_path="$(find "$BACKUP_HOST_DIR" -maxdepth 1 -type f -name 'cloudtune-*.dump' -print -quit)"
-          backup_name="${backup_path##*/}"
-          if [[ -z "$backup_name" ]]; then
-            echo "Compose backup job did not create a database archive" >&2
-            exit 1
-          fi
           docker run --rm \
             --volume "$BACKUP_HOST_DIR:/backups:ro" \
-            postgres:16 bash -ec \
-            'cd /backups && sha256sum --check "$1.sha256" && pg_restore --list "$1" >/dev/null' \
-            _ "$backup_name"
+            postgres:16 bash -ec '
+              archive="$(find /backups -maxdepth 1 -type f -name "cloudtune-*.dump" -print -quit)"
+              test -n "$archive"
+              test -s "$archive"
+              sha256sum --check "$archive.sha256"
+              pg_restore --list "$archive" >/dev/null
+            '
