@@ -15,6 +15,10 @@ class Settings(BaseSettings):
         "cloudtune_dev_password@localhost:5432/cloudtune"
     )
 
+    # auto requires TLS for remote hosts; disable is only for trusted private
+    # networks such as the PostgreSQL service inside this Compose project.
+    database_ssl_mode: str = "auto"
+
     # JWT signing key must be generated locally and kept out of Git.
     # Use: python -c "import secrets; print(secrets.token_urlsafe(64))"
     jwt_secret_key: str = Field(min_length=64, repr=False)
@@ -41,6 +45,14 @@ class Settings(BaseSettings):
     supabase_url: str
     supabase_key: str
     supabase_bucket: str = "music"
+
+    @field_validator("database_ssl_mode")
+    @classmethod
+    def validate_database_ssl_mode(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if normalized not in {"auto", "require", "disable"}:
+            raise ValueError("DATABASE_SSL_MODE must be auto, require or disable")
+        return normalized
 
     @field_validator("public_app_url")
     @classmethod
