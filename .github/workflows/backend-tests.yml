@@ -8,6 +8,7 @@ on:
       - ".github/workflows/backend-tests.yml"
   push:
     branches:
+      - main
       - feature/moment-search-taste-lab
       - feat/device-playback-handoff
       - feat/cloud-playlist-editing
