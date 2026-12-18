@@ -1166,7 +1166,10 @@ if (passwordResetRequestForm) {
 
         const button = document.getElementById("password-reset-request-button");
         if (button) button.disabled = true;
-        if (loginMessage) loginMessage.textContent = "Sending request...";
+        if (loginMessage) {
+            loginMessage.classList.remove("is-success");
+            loginMessage.textContent = "Sending request...";
+        }
 
         try {
             const response = await fetch(API_URL + "/api/auth/password-reset/request", {
@@ -1207,7 +1210,10 @@ if (passwordResetConfirmForm) {
         const newPassword = passwordResetNewPasswordInput ? passwordResetNewPasswordInput.value : "";
         const button = document.getElementById("password-reset-confirm-button");
         if (button) button.disabled = true;
-        if (loginMessage) loginMessage.textContent = "Updating your password...";
+        if (loginMessage) {
+            loginMessage.classList.remove("is-success");
+            loginMessage.textContent = "Updating your password...";
+        }
 
         try {
             const response = await fetch(API_URL + "/api/auth/password-reset/confirm", {
