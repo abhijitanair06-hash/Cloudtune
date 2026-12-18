@@ -41,8 +41,14 @@ Email-based recovery is optional and remains disabled until all server-side
 SMTP settings and `PUBLIC_APP_URL` are configured:
 
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`
-- `SMTP_FROM_EMAIL`, `SMTP_STARTTLS` or `SMTP_USE_SSL`
-- `PUBLIC_APP_URL` (HTTPS in production; localhost HTTP is permitted only for local development)
+- `SMTP_FROM_EMAIL`, plus exactly one secure transport:
+  `SMTP_STARTTLS=true` (default, normally port 587), or
+  `SMTP_STARTTLS=false` and `SMTP_USE_SSL=true` (implicit TLS, normally port 465).
+- `PUBLIC_APP_URL` (HTTPS in production; localhost HTTP is permitted only for local development).
+
+The preflight rejects partial SMTP configurations, insecure reset URLs and
+ambiguous transport settings. Leave all SMTP sender/credential/app URL values
+blank to keep email recovery disabled.
 
 Never put SMTP credentials in frontend JavaScript or commit them. Before
 enabling recovery, send a staging test email, verify that the link opens the
