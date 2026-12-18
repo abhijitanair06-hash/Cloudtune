@@ -63,7 +63,7 @@ Use a sender/domain authorized by the chosen mail provider.
 2. Record the current Git commit and Alembic revision.
 3. Deploy the candidate container/image to staging only.
 4. Apply migrations with `python -m app.db.init_db` (the CI pipeline verifies
-   the full revision chain through `0010_password_reset_tokens`).
+   the full revision chain through `0011_playlist_covers`).
 5. Run API smoke tests: health, login, song listing, stream URL generation,
    favorites/playlists, smart crates, recommendations, sessions, security
    activity and statistics.
