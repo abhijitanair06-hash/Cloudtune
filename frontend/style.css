@@ -2559,7 +2559,7 @@ button:disabled { opacity: .5; cursor: wait; }
     .security-event-heading button { width: 100%; }
 }
 
-.login-text-button {
+.login-box .login-text-button {
     display: block;
     width: 100%;
     margin: 8px 0 0;
@@ -2570,7 +2570,7 @@ button:disabled { opacity: .5; cursor: wait; }
     font: 900 9px "Courier New", monospace;
     letter-spacing: .7px;
 }
-.login-text-button:hover {
+.login-box .login-text-button:hover {
     background: var(--ink) !important;
     color: var(--paper) !important;
 }
