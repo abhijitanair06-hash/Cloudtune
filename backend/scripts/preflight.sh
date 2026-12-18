@@ -92,6 +92,67 @@ for origin in origins:
         print("CORS_ORIGINS entries must not contain credentials.", file=sys.stderr)
         raise SystemExit(1)
 
+# Recovery email is optional. If any SMTP/app URL value is supplied, require
+# a complete and secure configuration rather than silently half-enabling it.
+smtp_names = ("SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM_EMAIL", "PUBLIC_APP_URL")
+smtp_values = {name: (os.getenv(name) or "").strip() for name in smtp_names}
+transport_names = ("SMTP_STARTTLS", "SMTP_USE_SSL")
+transport_supplied = any((os.getenv(name) or "").strip() for name in transport_names)
+if any(smtp_values.values()) or transport_supplied:
+    missing_smtp = [name for name, value in smtp_values.items() if not value]
+    if missing_smtp:
+        print("Incomplete optional SMTP configuration; missing: " + ", ".join(missing_smtp), file=sys.stderr)
+        raise SystemExit(1)
+
+    def read_bool(name, default):
+        raw = (os.getenv(name) or default).strip().lower()
+        if raw in {"1", "true", "yes", "on"}:
+            return True
+        if raw in {"0", "false", "no", "off"}:
+            return False
+        print(name + " must be true or false.", file=sys.stderr)
+        raise SystemExit(1)
+
+    smtp_starttls = read_bool("SMTP_STARTTLS", "true")
+    smtp_ssl = read_bool("SMTP_USE_SSL", "false")
+    if smtp_starttls == smtp_ssl:
+        print("Choose exactly one SMTP transport: STARTTLS or SSL.", file=sys.stderr)
+        raise SystemExit(1)
+
+    try:
+        smtp_port = int((os.getenv("SMTP_PORT") or "587").strip())
+    except ValueError:
+        print("SMTP_PORT must be a valid TCP port.", file=sys.stderr)
+        raise SystemExit(1)
+    if not 1 <= smtp_port <= 65535:
+        print("SMTP_PORT must be between 1 and 65535.", file=sys.stderr)
+        raise SystemExit(1)
+
+    recovery_url = urlsplit(smtp_values["PUBLIC_APP_URL"])
+    local_http_recovery = (
+        not production
+        and recovery_url.scheme == "http"
+        and recovery_url.hostname in {"localhost", "127.0.0.1"}
+    )
+    try:
+        recovery_port = recovery_url.port
+    except ValueError:
+        print("PUBLIC_APP_URL contains an invalid port.", file=sys.stderr)
+        raise SystemExit(1)
+    if (
+        not recovery_url.hostname
+        or (recovery_url.scheme != "https" and not local_http_recovery)
+        or recovery_url.username
+        or recovery_url.password
+        or recovery_url.query
+        or recovery_url.fragment
+    ):
+        print("PUBLIC_APP_URL must be an HTTPS app URL; localhost HTTP is development-only.", file=sys.stderr)
+        raise SystemExit(1)
+    if any(char in smtp_values["SMTP_FROM_EMAIL"] for char in "\r\n") or "@" not in smtp_values["SMTP_FROM_EMAIL"]:
+        print("SMTP_FROM_EMAIL must be a valid sender address.", file=sys.stderr)
+        raise SystemExit(1)
+
 print("Production environment variables and origin policy are valid.")
 PY
 
