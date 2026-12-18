@@ -120,8 +120,10 @@ result.
   that Supabase configuration is present; it does not prove that the Storage
   API is reachable.
 - `backend/scripts/preflight.sh` checks production configuration before a
-  deployment. `docs/DEPLOYMENT_RUNBOOK.md` documents staging-first release and
-  rollback steps.
+  deployment. `backend/scripts/cloudtune_monitor.py` probes public liveness and
+  readiness endpoints without credentials and emits machine-readable results
+  for external alert integrations. `docs/MONITORING.md` documents usage.
+  `docs/DEPLOYMENT_RUNBOOK.md` documents staging-first release and rollback.
 - PostgreSQL backup and restore scripts use custom-format dumps, checksums and
   a separately confirmed restore target. GitHub Actions has verified restore
   into a second disposable PostgreSQL database.
