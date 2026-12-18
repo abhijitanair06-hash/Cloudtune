@@ -43,7 +43,7 @@ def test_only_old_unreferenced_managed_objects_are_eligible():
         },
         {
             "name": "f9428888-122b-4a38-9f4d-4f1b0d4f1f23.webp",
-            "created_at": "2026-12-18T11:59:00Z",
+            "created_at": "2026-12-18T12:01:00Z",
         },
         {"name": "a9428888-122b-4a38-9f4d-4f1b0d4f1f24.png"},
         {"name": "profile-avatar.png", "created_at": "2026-12-17T00:00:00Z"},
