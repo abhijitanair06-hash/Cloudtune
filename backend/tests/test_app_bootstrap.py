@@ -1,4 +1,4 @@
-from datetime import timedelta
+import asyncio
 from types import SimpleNamespace
 
 import pytest
@@ -44,8 +44,7 @@ def test_fastapi_application_imports_all_routes():
     assert ("/api/users/me/username", "PATCH") in registered
 
 
-@pytest.mark.asyncio
-async def test_username_rename_preserves_the_revocable_session(monkeypatch):
+def test_username_rename_preserves_the_revocable_session(monkeypatch):
     from app.api.routes import users
 
     user = SimpleNamespace(id=7, username="old-name", email="ace@example.test")
@@ -66,12 +65,15 @@ async def test_username_rename_preserves_the_revocable_session(monkeypatch):
         "session_id": "current-revocable-session",
     }
 
-    result = await rename_my_username(
-        UsernameUpdate(username="new-name"),
-        response,
-        current_user,
-        database,
-    )
+    async def rename():
+        return await rename_my_username(
+            UsernameUpdate(username="new-name"),
+            response,
+            current_user,
+            database,
+        )
+
+    result = asyncio.run(rename())
 
     assert result["username"] == "new-name"
     assert token_payload == {
@@ -80,5 +82,5 @@ async def test_username_rename_preserves_the_revocable_session(monkeypatch):
         "sid": "current-revocable-session",
     }
     cookie = response.headers["set-cookie"]
-    assert f"max-age={AUTH_SESSION_MAX_AGE_SECONDS}" in cookie
+    assert f"max-age={AUTH_SESSION_MAX_AGE_SECONDS}" in cookie.lower()
     assert "httponly" in cookie.lower()
