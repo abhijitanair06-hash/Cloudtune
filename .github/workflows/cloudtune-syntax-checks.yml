@@ -93,8 +93,7 @@ jobs:
           "${compose[@]}" up -d --build
           ready=false
           for attempt in $(seq 1 45); do
-            if curl --fail --silent --max-time 2 \\
-              http://127.0.0.1:8080/api/healthz/ready >/dev/null; then
+            if curl --fail --silent --max-time 2  http://127.0.0.1:8080/api/healthz/ready >/dev/null; then
               ready=true
               break
             fi
@@ -104,7 +103,5 @@ jobs:
             "${compose[@]}" logs --tail 100 api frontend postgres
             exit 1
           fi
-          curl --fail --silent --show-error \\
-            http://127.0.0.1:8080/ >/dev/null
-          curl --fail --silent --show-error \\
-            http://127.0.0.1:8080/api/healthz/ready >/dev/null
+          curl --fail --silent --show-error  http://127.0.0.1:8080/ >/dev/null
+          curl --fail --silent --show-error  http://127.0.0.1:8080/api/healthz/ready >/dev/null
