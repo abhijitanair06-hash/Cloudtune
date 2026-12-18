@@ -532,6 +532,15 @@
                 <section id="playlist-detail" class="playlist-detail" hidden>
                     <div class="section-heading"><div><p class="eyebrow">PLAYLIST / CLOUD-SYNCED</p><h2 id="playlist-detail-title">YOUR MIX</h2></div><div class="playlist-detail-actions"><button id="rename-playlist-button" class="plain-action" type="button">RENAME</button><button id="delete-playlist-button" class="plain-action danger-action" type="button">DELETE PLAYLIST</button><button id="close-playlist-button" class="plain-action" type="button">CLOSE ×</button></div></div>
                     <p id="playlist-detail-description" class="page-intro">Add tracks from your library to build this mix.</p>
+                    <div class="playlist-cover-editor">
+                        <label for="playlist-cover-song">COVER ART FROM YOUR LIBRARY
+                            <select id="playlist-cover-song">
+                                <option value="">NO CUSTOM COVER</option>
+                            </select>
+                        </label>
+                        <button id="save-playlist-cover" class="secondary-feature-button" type="button">SAVE COVER ↗</button>
+                        <p id="playlist-cover-message" class="feature-message" aria-live="polite"></p>
+                    </div>
                     <div id="playlist-song-list" class="song-list"></div>
                     <div class="section-heading sub-heading"><h3>ADD FROM LIBRARY</h3><span class="section-count">CHOOSE TRACKS</span></div>
                     <div id="playlist-add-list" class="song-list"></div>

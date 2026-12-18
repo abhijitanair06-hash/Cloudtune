@@ -45,6 +45,7 @@ result.
 ### Library organization and discovery
 - Cloud-synced Favorites.
 - Cloud-synced playlists with create, rename, delete, add, remove and reorder.
+- Custom playlist covers reuse artwork from the user's own library with short-lived signed URLs; they do not duplicate audio or image files.
 - Listener bookmarks can be included in playlists without copying external
   audio into CloudTune.
 - **Moment Search** indexes compact sound-feature summaries in the browser and
