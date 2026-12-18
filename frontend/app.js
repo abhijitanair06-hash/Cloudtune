@@ -32,6 +32,7 @@ const passwordResetEmailInput = document.getElementById("password-reset-email");
 const passwordResetCancelButton = document.getElementById("password-reset-cancel");
 const passwordResetConfirmForm = document.getElementById("password-reset-confirm-form");
 const passwordResetNewPasswordInput = document.getElementById("password-reset-new-password");
+const passwordResetConfirmPasswordInput = document.getElementById("password-reset-confirm-password");
 const passwordResetAgainButton = document.getElementById("password-reset-again");
 let cloudTunePasswordResetToken = null;
 
@@ -1208,6 +1209,13 @@ if (passwordResetConfirmForm) {
         }
 
         const newPassword = passwordResetNewPasswordInput ? passwordResetNewPasswordInput.value : "";
+        const confirmPassword = passwordResetConfirmPasswordInput
+            ? passwordResetConfirmPasswordInput.value
+            : "";
+        if (newPassword !== confirmPassword) {
+            if (loginMessage) loginMessage.textContent = "The new passwords do not match.";
+            return;
+        }
         const button = document.getElementById("password-reset-confirm-button");
         if (button) button.disabled = true;
         if (loginMessage) {
@@ -3518,181 +3526,6 @@ if (existingLoginForm) existingLoginForm.addEventListener("submit", event => {
     event.preventDefault();
     login();
 });
-
-/* ============================================================
-   EMAIL PASSWORD RECOVERY
-   ============================================================ */
-
-const forgotPasswordButton = document.getElementById("forgot-password-button");
-const passwordResetRequestForm = document.getElementById("password-reset-request-form");
-const passwordResetEmail = document.getElementById("password-reset-email");
-const passwordResetCancel = document.getElementById("password-reset-cancel");
-const passwordResetConfirmForm = document.getElementById("password-reset-confirm-form");
-const passwordResetNewPassword = document.getElementById("password-reset-new-password");
-const passwordResetConfirmPassword = document.getElementById("password-reset-confirm-password");
-const passwordResetAgain = document.getElementById("password-reset-again");
-let cloudTunePasswordResetToken = null;
-
-function cloudTuneSetRecoveryView(view, message = "", isError = false) {
-    if (existingLoginForm) existingLoginForm.hidden = view !== "login";
-    if (forgotPasswordButton) forgotPasswordButton.hidden = view !== "login";
-    if (passwordResetRequestForm) passwordResetRequestForm.hidden = view !== "request";
-    if (passwordResetConfirmForm) passwordResetConfirmForm.hidden = view !== "confirm";
-    if (loginMessage) {
-        loginMessage.textContent = message;
-        loginMessage.classList.toggle("is-success", Boolean(message) && !isError);
-        loginMessage.classList.toggle("is-error", Boolean(message) && isError);
-    }
-}
-
-if (forgotPasswordButton) {
-    forgotPasswordButton.addEventListener("click", () => {
-        cloudTuneSetRecoveryView("request", "Enter the email address on your CloudTune account.");
-        passwordResetEmail?.focus();
-    });
-}
-
-if (passwordResetCancel) {
-    passwordResetCancel.addEventListener("click", () => {
-        cloudTuneSetRecoveryView("login");
-    });
-}
-
-if (passwordResetAgain) {
-    passwordResetAgain.addEventListener("click", () => {
-        cloudTunePasswordResetToken = null;
-        if (passwordResetConfirmPassword) passwordResetConfirmPassword.value = "";
-        if (passwordResetNewPassword) passwordResetNewPassword.value = "";
-        cloudTuneSetRecoveryView("request", "Request a new link. Previous reset links are no longer valid.");
-        passwordResetEmail?.focus();
-    });
-}
-
-if (passwordResetRequestForm) {
-    passwordResetRequestForm.addEventListener("submit", async event => {
-        event.preventDefault();
-        if (!passwordResetEmail?.value.trim()) return;
-
-        const submit = document.getElementById("password-reset-request-button");
-        if (submit) submit.disabled = true;
-        cloudTuneSetRecoveryView("request", "Sending the request...");
-
-        try {
-            const response = await fetch(`${API_URL}/api/auth/password-reset/request`, {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: passwordResetEmail.value.trim() })
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(response.status === 429
-                    ? "Too many requests. Please wait before trying again."
-                    : (data.detail || "Could not submit the request."));
-            }
-            cloudTuneSetRecoveryView(
-                "request",
-                data.message || "If the account matches and email recovery is enabled, a link will arrive shortly."
-            );
-        } catch (error) {
-            cloudTuneSetRecoveryView("request", error.message || "Could not submit the request.", true);
-        } finally {
-            if (submit) submit.disabled = false;
-        }
-    });
-}
-
-if (passwordResetConfirmForm) {
-    passwordResetConfirmForm.addEventListener("submit", async event => {
-        event.preventDefault();
-        const newPassword = passwordResetNewPassword?.value || "";
-        const confirmPassword = passwordResetConfirmPassword?.value || "";
-
-        if (!cloudTunePasswordResetToken) {
-            cloudTuneSetRecoveryView(
-                "login",
-                "This reset link is missing or invalid. Request a new link.",
-                true
-            );
-            return;
-        }
-        if (newPassword.length < 12 || newPassword !== confirmPassword) {
-            cloudTuneSetRecoveryView(
-                "confirm",
-                newPassword !== confirmPassword
-                    ? "The new passwords do not match."
-                    : "Use a password with at least 12 characters.",
-                true
-            );
-            return;
-        }
-
-        const submit = document.getElementById("password-reset-confirm-button");
-        if (submit) submit.disabled = true;
-        cloudTuneSetRecoveryView("confirm", "Saving your new password...");
-
-        try {
-            const response = await fetch(`${API_URL}/api/auth/password-reset/confirm`, {
-                method: "POST",
-                credentials: "include",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    token: cloudTunePasswordResetToken,
-                    new_password: newPassword
-                })
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) {
-                throw new Error(data.detail || "This reset link is invalid or has expired.");
-            }
-
-            cloudTunePasswordResetToken = null;
-            passwordResetNewPassword.value = "";
-            passwordResetConfirmPassword.value = "";
-            cloudTuneSetRecoveryView(
-                "login",
-                "Password reset successfully. Sign in with your new password."
-            );
-            usernameInput?.focus();
-        } catch (error) {
-            cloudTuneSetRecoveryView(
-                "confirm",
-                error.message || "This reset link is invalid or has expired.",
-                true
-            );
-        } finally {
-            if (submit) submit.disabled = false;
-        }
-    });
-}
-
-// The token is sent in the URL fragment: browsers do not include fragments in
-// HTTP requests or Referer headers. Remove it from the address bar immediately.
-if (window.location.hash.startsWith("#password_reset=")) {
-    const rawToken = window.location.hash.slice("#password_reset=".length);
-    try {
-        cloudTunePasswordResetToken = decodeURIComponent(rawToken);
-    } catch {
-        cloudTunePasswordResetToken = null;
-    }
-    window.history.replaceState(
-        null,
-        document.title,
-        window.location.pathname + window.location.search
-    );
-    if (
-        cloudTunePasswordResetToken
-        && /^[A-Za-z0-9_-]{40,128}$/.test(cloudTunePasswordResetToken)
-    ) {
-        cloudTuneSetRecoveryView("confirm", "Choose a new password for your account.");
-        passwordResetNewPassword?.focus();
-    } else {
-        cloudTunePasswordResetToken = null;
-        cloudTuneSetRecoveryView("login", "This reset link is invalid. Request a new one.", true);
-    }
-} else {
-    cloudTuneSetRecoveryView("login");
-}
 
 // Keep the visible queue and favorite view in sync with playback.
 audioPlayer.addEventListener("play", () => {
