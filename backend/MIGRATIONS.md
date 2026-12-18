@@ -37,6 +37,7 @@ The current follow-on feature chain includes these ordered revisions:
 - `0008_recommendation_feedback` — per-user likes/dislikes for New for You.
 - `0009_security_events` — account-scoped security activity history.
 - `0010_password_reset_tokens` — hashed, expiring, single-use email recovery tokens.
+- `0011_playlist_covers` — optional playlist cover references to owned song artwork.
 
 Apply the complete chain in order using `alembic upgrade head` (or the
 compatibility wrapper `python -m app.db.init_db`). No migration in this list
@@ -47,7 +48,7 @@ backup before applying migrations to a live database.
 
 The backend GitHub Actions workflow starts an isolated PostgreSQL service for
 each run, applies `alembic upgrade head`, and verifies that the database is at
-revision `0010_password_reset_tokens` with the required feature tables and indexes, including the token unique constraint and owner foreign key.
+revision `0011_playlist_covers` with the required feature tables, indexes and foreign keys, including the playlist cover reference with `ON DELETE SET NULL`.
 The database is ephemeral and contains no user music or production credentials.
 Locally, the schema integration test runs only when
 `CLOUDTUNE_TEST_DATABASE_URL` is explicitly set to a disposable database.
