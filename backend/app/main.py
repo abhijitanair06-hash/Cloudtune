@@ -1,4 +1,7 @@
 import logging
+import re
+from time import perf_counter
+from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,6 +41,8 @@ from app.core.logging import setup_logging
 setup_logging()
 
 logger = logging.getLogger("cloudtune")
+request_logger = logging.getLogger("cloudtune.requests")
+_REQUEST_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
 
 
 app = FastAPI(
@@ -67,6 +72,50 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+
+@app.middleware("http")
+async def correlate_and_log_requests(request: Request, call_next):
+    # Nginx overwrites this header with its own $request_id. Validate its
+    # format before trusting it; direct API calls get a server-generated ID.
+    supplied_request_id = request.headers.get("x-request-id", "")
+    request_id = (
+        supplied_request_id
+        if _REQUEST_ID_PATTERN.fullmatch(supplied_request_id)
+        else uuid4().hex
+    )
+    request.state.request_id = request_id
+    started_at = perf_counter()
+
+    try:
+        response = await call_next(request)
+    except Exception:
+        route = getattr(request.scope.get("route"), "path", "<pre-routing>")
+        duration_ms = (perf_counter() - started_at) * 1000
+        # Do not attach exception text: provider errors can contain connection
+        # details. The server's error handler still records the traceback.
+        request_logger.error(
+            "request failed request_id=%s method=%s route=%s duration_ms=%.2f",
+            request_id,
+            request.method,
+            route,
+            duration_ms,
+        )
+        raise
+
+    route = getattr(request.scope.get("route"), "path", "<pre-routing>")
+    duration_ms = (perf_counter() - started_at) * 1000
+    response.headers["X-Request-ID"] = request_id
+    request_logger.info(
+        "request completed request_id=%s method=%s route=%s status_code=%d duration_ms=%.2f",
+        request_id,
+        request.method,
+        route,
+        response.status_code,
+        duration_ms,
+    )
+    return response
 
 
 @app.middleware("http")
