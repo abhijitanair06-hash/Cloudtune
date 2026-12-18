@@ -127,16 +127,18 @@ result.
   `docs/DEPLOYMENT_RUNBOOK.md` documents staging-first release and rollback.
 - PostgreSQL backup and restore scripts use custom-format dumps, checksums and
   a separately confirmed restore target. GitHub Actions has verified restore
-  into a second disposable PostgreSQL database.
+  into a second disposable PostgreSQL database. An opt-in Compose backup job and
+  daily systemd timer template are available for self-hosted deployments; see
+  `docs/DATABASE_BACKUP_RESTORE.md`.
 - `backend/scripts/prune_security_events.py` is dry-run by default; event
   deletion requires an explicit confirmation token.
 - `backend/scripts/sweep_orphaned_storage.py` lists only old, unreferenced,
   UUID-named CloudTune audio/artwork objects. It is dry-run by default and
   requires an explicit confirmation token before deletion.
 
-These operational safeguards are implemented and CI-tested, but a clean
-staging restore, live Supabase recovery rehearsal, HTTPS/VPS hardening and
-production deployment have not been performed.
+These operational safeguards are implemented and CI-tested, but encrypted
+off-host backup replication, a clean staging restore, live Supabase recovery
+rehearsal, HTTPS/VPS hardening and production deployment have not been performed.
 
 The PWA caches the static application shell only. It intentionally does not
 cache private API responses, signed stream URLs or music files for offline use.

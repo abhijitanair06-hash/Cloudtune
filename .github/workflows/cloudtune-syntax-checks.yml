@@ -50,7 +50,7 @@ jobs:
       - name: Validate PWA manifest
         run: node -e "JSON.parse(require('fs').readFileSync('frontend/manifest.json', 'utf8'))"
       - name: Check PostgreSQL backup/restore shell scripts
-        run: bash -n backend/scripts/backup_postgres.sh backend/scripts/restore_postgres.sh
+        run: bash -n backend/scripts/backup_postgres.sh backend/scripts/restore_postgres.sh deploy/scripts/run-database-backup.sh
 
       - name: Validate Docker Compose interpolation
         env:
@@ -61,6 +61,7 @@ jobs:
           CORS_ORIGINS: https://music.example.test
           SUPABASE_URL: https://example.supabase.co
           SUPABASE_KEY: ci-only-placeholder-not-a-real-supabase-key
+          BACKUP_HOST_DIR: /tmp/cloudtune-backups-config
         run: docker compose -f infrastructure/docker-compose.yml config --quiet
 
       - name: Build FastAPI container image
@@ -81,11 +82,14 @@ jobs:
           CORS_ORIGINS: https://music.example.test
           SUPABASE_URL: https://example.supabase.co
           SUPABASE_KEY: ci-only-placeholder-not-a-real-supabase-key
+          BACKUP_HOST_DIR: /tmp/cloudtune-backups-ci
         run: |
           set -euo pipefail
+          sudo install -d -o root -g root -m 0700 "$BACKUP_HOST_DIR"
           compose=(docker compose -f infrastructure/docker-compose.yml)
           cleanup() {
             "${compose[@]}" down --volumes --remove-orphans
+            sudo rm -rf "$BACKUP_HOST_DIR"
           }
           trap cleanup EXIT
 
@@ -161,3 +165,17 @@ jobs:
             exit 1
           fi
           rm -f "$headers_file" "$body_file"
+
+          # Run the opt-in backup service against the disposable Compose DB,
+          # then verify the archive and checksum with the matching PostgreSQL client.
+          "${compose[@]}" run --rm -T backup
+          docker run --rm \
+            --volume "$BACKUP_HOST_DIR:/backups:ro" \
+            postgres:16 bash -ec '
+              cd /backups
+              archive="$(find . -maxdepth 1 -type f -name "cloudtune-*.dump" -print -quit)"
+              test -n "$archive"
+              test -s "$archive"
+              sha256sum --check "$archive.sha256"
+              pg_restore --list "$archive" >/dev/null
+            '
