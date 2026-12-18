@@ -1,0 +1,12 @@
+[Unit]
+Description=Run the CloudTune PostgreSQL backup daily
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=15m
+AccuracySec=1m
+Unit=cloudtune-backup.service
+
+[Install]
+WantedBy=timers.target

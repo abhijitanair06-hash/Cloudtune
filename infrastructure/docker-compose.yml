@@ -22,6 +22,30 @@ services:
         max-size: "10m"
         max-file: "5"
 
+  backup:
+    image: postgres:16
+    profiles: ["ops"]
+    entrypoint: ["/bin/bash", "-ec"]
+    command: ["bash /opt/cloudtune/backup_postgres.sh"]
+    environment:
+      SOURCE_DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL; for this stack use host 'postgres', not 'localhost'}
+      PG_DUMP_DATABASE_URL: "postgresql://${POSTGRES_USER:-cloudtune}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-cloudtune}"
+      BACKUP_DIR: /backups
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    volumes:
+      - ../backend/scripts/backup_postgres.sh:/opt/cloudtune/backup_postgres.sh:ro
+      - ${BACKUP_HOST_DIR:-../backend/backups}:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
   api:
     build:
       context: ../backend

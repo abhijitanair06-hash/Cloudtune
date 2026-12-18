@@ -14,6 +14,8 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Trash, restore and permanent-delete workflows
 - [x] Production configuration preflight and staging-first deployment/rollback runbook
 - [x] PostgreSQL custom-format backup, checksum validation and disposable-database restore verification in CI
+- [x] Opt-in Compose backup job with a daily persistent systemd timer template
+- [ ] Verify encrypted off-host backup copies and a scheduled restore rehearsal in staging
 - [ ] Rehearse restore and application rollback in a real staging environment
 - [ ] Production deployment: VPS, Docker health checks, domain, Caddy and HTTPS
 

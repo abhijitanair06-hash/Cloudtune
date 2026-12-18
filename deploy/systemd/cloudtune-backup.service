@@ -1,0 +1,17 @@
+[Unit]
+Description=CloudTune PostgreSQL backup
+Requires=docker.service
+Wants=network-online.target
+After=docker.service network-online.target
+ConditionPathIsExecutable=/opt/cloudtune/deploy/scripts/run-database-backup.sh
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+Environment=CLOUDTUNE_ROOT=/opt/cloudtune
+ExecStart=/opt/cloudtune/deploy/scripts/run-database-backup.sh
+UMask=0077
+TimeoutStartSec=1h
+StandardOutput=journal
+StandardError=journal
