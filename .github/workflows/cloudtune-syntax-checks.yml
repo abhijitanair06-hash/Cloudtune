@@ -20,7 +20,6 @@ on:
       - feat/deployment-preflight
       - feat/health-readiness
       - feat/security-event-retention
-      - feat/containerized-deployment
 
 jobs:
   syntax:
