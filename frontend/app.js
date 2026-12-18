@@ -1098,7 +1098,10 @@ function cloudTuneSetRecoveryMode(mode) {
     if (forgotPasswordButton) forgotPasswordButton.hidden = mode !== "login";
     if (passwordResetRequestForm) passwordResetRequestForm.hidden = mode !== "request";
     if (passwordResetConfirmForm) passwordResetConfirmForm.hidden = mode !== "confirm";
-    if (loginMessage) loginMessage.textContent = "";
+    if (loginMessage) {
+        loginMessage.textContent = "";
+        loginMessage.classList.remove("is-success");
+    }
 }
 
 function cloudTuneReadPasswordResetToken() {
@@ -1180,6 +1183,7 @@ if (passwordResetRequestForm) {
             if (loginMessage) {
                 loginMessage.textContent = data.message
                     || "If an account matches that email and recovery email is enabled, a reset link will arrive shortly.";
+                loginMessage.classList.add("is-success");
             }
             passwordResetRequestForm.reset();
         } catch (error) {
@@ -1226,6 +1230,7 @@ if (passwordResetConfirmForm) {
             cloudTuneSetRecoveryMode("login");
             if (loginMessage) {
                 loginMessage.textContent = data.message || "Password reset. Sign in again with your new password.";
+                loginMessage.classList.add("is-success");
             }
             if (usernameInput) usernameInput.focus();
         } catch (error) {
