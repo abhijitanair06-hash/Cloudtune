@@ -51,3 +51,22 @@ jobs:
         run: node -e "JSON.parse(require('fs').readFileSync('frontend/manifest.json', 'utf8'))"
       - name: Check PostgreSQL backup/restore shell scripts
         run: bash -n backend/scripts/backup_postgres.sh backend/scripts/restore_postgres.sh
+
+      - name: Validate Docker Compose interpolation
+        env:
+          POSTGRES_PASSWORD: ci-only-compose-password-123456789
+          DATABASE_URL: postgresql+asyncpg://cloudtune:ci-only-compose-password-123456789@postgres:5432/cloudtune
+          JWT_SECRET_KEY: ci-only-cloudtune-test-secret-not-used-for-any-real-account-000000000000000000000000000000000000
+          CORS_ORIGINS: https://music.example.test
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_KEY: ci-only-placeholder-not-a-real-supabase-key
+        run: docker compose -f infrastructure/docker-compose.yml config --quiet
+
+      - name: Build FastAPI container image
+        run: docker build --tag cloudtune-api:ci backend
+
+      - name: Build PWA and Nginx container image
+        run: docker build --tag cloudtune-frontend:ci frontend
+
+      - name: Validate unprivileged Nginx configuration
+        run: docker run --rm --tmpfs /tmp:rw,noexec,nosuid,size=16m --entrypoint nginx cloudtune-frontend:ci -t
