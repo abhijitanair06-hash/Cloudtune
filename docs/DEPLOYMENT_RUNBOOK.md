@@ -27,7 +27,7 @@ the variables:
 
 ```bash
 bash backend/scripts/preflight.sh
-docker compose -f infrastructure/docker-compose.yml config --quiet
+docker compose --env-file .env -f infrastructure/docker-compose.yml config --quiet
 ```
 
 The preflight validates required settings, rejects placeholder/short JWT
@@ -75,7 +75,7 @@ The password in that URL must match `POSTGRES_PASSWORD`. Do not use
 
 Run the preflight and Compose validation, then build the images. Back up the
 database before applying schema changes. Apply migrations explicitly with
-`docker compose -f infrastructure/docker-compose.yml run --rm api python -m app.db.init_db`
+`docker compose --env-file .env -f infrastructure/docker-compose.yml run --rm api python -m app.db.init_db`
 before starting the full stack. Normal API container startup does not mutate
 the database or apply migrations automatically.
 
