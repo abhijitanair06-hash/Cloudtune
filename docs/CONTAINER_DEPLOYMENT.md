@@ -15,8 +15,12 @@ ports directly to the Internet.
 
 ## Configuration
 
-Use a protected Compose interpolation file at the repository root (`.env`,
-already ignored by Git) or export the same variables in the deployment shell.
+Create a protected Compose interpolation file at the repository root
+(`.env`, already ignored by Git). Start from `backend/.env.example`, then add
+`POSTGRES_PASSWORD` and change `DATABASE_URL` to use the Compose hostname
+`postgres`. Make the file readable only by the deployment user
+(`chmod 600 .env`). Compose commands below pass `--env-file .env` explicitly,
+because the Compose file itself lives in the `infrastructure/` directory.
 Do not put production secrets in `backend/.env.example`, the frontend, or a
 tracked file.
 
@@ -53,9 +57,10 @@ set -a
 . ./.env
 set +a
 
+chmod 600 .env
 bash backend/scripts/preflight.sh
-docker compose -f infrastructure/docker-compose.yml config --quiet
-docker compose -f infrastructure/docker-compose.yml build
+docker compose --env-file .env -f infrastructure/docker-compose.yml config --quiet
+docker compose --env-file .env -f infrastructure/docker-compose.yml build
 ```
 
 Take and verify a database backup before any schema change. Start PostgreSQL,
@@ -63,10 +68,10 @@ then run the migration command as a one-off container; migrations are not run
 automatically when the API starts:
 
 ```bash
-docker compose -f infrastructure/docker-compose.yml up -d postgres
-docker compose -f infrastructure/docker-compose.yml run --rm api python -m app.db.init_db
-docker compose -f infrastructure/docker-compose.yml up -d
-docker compose -f infrastructure/docker-compose.yml ps
+docker compose --env-file .env -f infrastructure/docker-compose.yml up -d postgres
+docker compose --env-file .env -f infrastructure/docker-compose.yml run --rm api python -m app.db.init_db
+docker compose --env-file .env -f infrastructure/docker-compose.yml up -d
+docker compose --env-file .env -f infrastructure/docker-compose.yml ps
 ```
 
 The migration wrapper applies the complete Alembic chain. Keep the migration
@@ -97,8 +102,8 @@ expose ports 5432, 8000 or 8080 publicly. Set `CORS_ORIGINS` and
   reachable.
 - PostgreSQL uses `pg_isready`.
 - Docker JSON logs rotate at 10 MB with five files retained per service.
-- Inspect with `docker compose -f infrastructure/docker-compose.yml ps` and
-  `docker compose -f infrastructure/docker-compose.yml logs --tail 100 api frontend postgres`.
+- Inspect with `docker compose --env-file .env -f infrastructure/docker-compose.yml ps` and
+  `docker compose --env-file .env -f infrastructure/docker-compose.yml logs --tail 100 api frontend postgres`.
 
 For a release, backup/restore and rollback sequence see
 `DEPLOYMENT_RUNBOOK.md`. Rehearse the full process on staging before production.
