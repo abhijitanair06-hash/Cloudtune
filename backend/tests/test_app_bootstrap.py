@@ -1,7 +1,5 @@
 import asyncio
 from types import SimpleNamespace
-
-import pytest
 from fastapi import Response
 
 from app.api.routes.users import rename_my_username
