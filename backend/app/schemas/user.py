@@ -54,6 +54,30 @@ class PasswordChange(BaseModel):
         return self
 
 
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetConfirm(BaseModel):
+    token: str = Field(min_length=40, max_length=256)
+    new_password: str = Field(min_length=12, max_length=128)
+
+    @field_validator("token")
+    @classmethod
+    def validate_token(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Reset token cannot be blank")
+        return value
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("New password cannot be blank")
+        return value
+
+
 class UserResponse(BaseModel):
     id: int
     username: str
