@@ -27,7 +27,7 @@ the variables:
 
 ```bash
 bash backend/scripts/preflight.sh
-docker compose -f infrastructure/docker-compose.yml config --quiet
+docker compose --env-file .env -f infrastructure/docker-compose.yml config --quiet
 ```
 
 The preflight validates required settings, rejects placeholder/short JWT
@@ -55,6 +55,33 @@ enabling recovery, send a staging test email, verify that the link opens the
 correct app origin, confirm expired and previously used links are rejected,
 and confirm that a successful reset invalidates every active login session.
 Use a sender/domain authorized by the chosen mail provider.
+
+## Container deployment
+
+The repository includes a three-service Compose deployment: PostgreSQL 16,
+the non-root FastAPI API image, and a non-root Nginx frontend that proxies
+`/api/` on the same origin. The host binds the frontend, API and database
+listeners to loopback only. Place Caddy or another HTTPS reverse proxy in
+front of `127.0.0.1:8080`; do not expose ports 5432, 8000 or 8080 publicly.
+
+See `docs/CONTAINER_DEPLOYMENT.md` for the full Compose environment, host
+proxy example, health checks and start sequence.
+
+For the bundled PostgreSQL service, set `DATABASE_URL` to use hostname
+`postgres` from inside the Compose network, for example
+`postgresql+asyncpg://cloudtune:<url-safe-password>@postgres:5432/cloudtune`.
+The password in that URL must match `POSTGRES_PASSWORD`. Do not use
+`localhost` from inside the API container.
+Set `DATABASE_SSL_MODE=disable` for the bundled Compose PostgreSQL service,
+which does not enable TLS. The backend example defaults this setting to `auto`,
+so override it in the root Compose `.env` before starting this stack. Use
+`auto` or `require` with an external PostgreSQL service that supports TLS.
+
+Run the preflight and Compose validation, then build the images. Back up the
+database before applying schema changes. Apply migrations explicitly with
+`docker compose --env-file .env -f infrastructure/docker-compose.yml run --rm api python -m app.db.init_db`
+before starting the full stack. Normal API container startup does not mutate
+the database or apply migrations automatically.
 
 ## Staging release sequence
 

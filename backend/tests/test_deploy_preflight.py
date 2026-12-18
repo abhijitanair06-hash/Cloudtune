@@ -14,6 +14,7 @@ def _valid_environment():
         "PATH": os.environ.get("PATH", ""),
         "ENVIRONMENT": "production",
         "DATABASE_URL": "postgresql+asyncpg://cloudtune:local-test-password@db.internal:5432/cloudtune",
+        "DATABASE_SSL_MODE": "require",
         "JWT_SECRET_KEY": SECRET,
         "SUPABASE_URL": "https://project-ref.supabase.co",
         "SUPABASE_KEY": "sb_secret_test_only_never_used",
@@ -39,6 +40,24 @@ def test_preflight_accepts_valid_production_configuration_without_leaking_secret
     assert "preflight completed" in result.stdout.lower()
     assert SECRET not in result.stdout
     assert "local-test-password" not in result.stdout
+
+
+def test_preflight_accepts_private_compose_postgres_without_tls():
+    environment = _valid_environment()
+    environment.update({
+        "DATABASE_URL": "postgresql+asyncpg://cloudtune:local-test-password@postgres:5432/cloudtune",
+        "DATABASE_SSL_MODE": "disable",
+    })
+    result = _run(environment)
+    assert result.returncode == 0, result.stderr + result.stdout
+
+
+def test_preflight_rejects_disabling_tls_for_remote_database():
+    environment = _valid_environment()
+    environment["DATABASE_SSL_MODE"] = "disable"
+    result = _run(environment)
+    assert result.returncode != 0
+    assert "private Compose service host" in result.stderr
 
 
 @pytest.mark.parametrize(

@@ -51,3 +51,77 @@ jobs:
         run: node -e "JSON.parse(require('fs').readFileSync('frontend/manifest.json', 'utf8'))"
       - name: Check PostgreSQL backup/restore shell scripts
         run: bash -n backend/scripts/backup_postgres.sh backend/scripts/restore_postgres.sh
+
+      - name: Validate Docker Compose interpolation
+        env:
+          POSTGRES_PASSWORD: ci-only-compose-password-123456789
+          DATABASE_URL: postgresql+asyncpg://cloudtune:ci-only-compose-password-123456789@postgres:5432/cloudtune
+          DATABASE_SSL_MODE: disable
+          JWT_SECRET_KEY: ci-only-cloudtune-test-secret-not-used-for-any-real-account-000000000000000000000000000000000000
+          CORS_ORIGINS: https://music.example.test
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_KEY: ci-only-placeholder-not-a-real-supabase-key
+        run: docker compose -f infrastructure/docker-compose.yml config --quiet
+
+      - name: Build FastAPI container image
+        run: docker build --tag cloudtune-api:ci backend
+
+      - name: Build PWA and Nginx container image
+        run: docker build --tag cloudtune-frontend:ci frontend
+
+      - name: Validate unprivileged Nginx configuration
+        run: docker run --rm --tmpfs /tmp:rw,noexec,nosuid,size=16m --entrypoint nginx cloudtune-frontend:ci -t
+
+      - name: Smoke test the complete Compose stack
+        env:
+          POSTGRES_PASSWORD: ci-only-compose-password-123456789
+          DATABASE_URL: postgresql+asyncpg://cloudtune:ci-only-compose-password-123456789@postgres:5432/cloudtune
+          DATABASE_SSL_MODE: disable
+          JWT_SECRET_KEY: ci-only-cloudtune-test-secret-not-used-for-any-real-account-000000000000000000000000000000000000
+          CORS_ORIGINS: https://music.example.test
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_KEY: ci-only-placeholder-not-a-real-supabase-key
+        run: |
+          set -euo pipefail
+          compose=(docker compose -f infrastructure/docker-compose.yml)
+          cleanup() {
+            "${compose[@]}" down --volumes --remove-orphans
+          }
+          trap cleanup EXIT
+
+          # Start dependencies and API separately so a failed API healthcheck
+          # can be diagnosed before Compose blocks the frontend service.
+          "${compose[@]}" up -d --build postgres api
+
+          api_ready=false
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:8000/api/healthz/ready >/dev/null; then
+              api_ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$api_ready" != true ]]; then
+            "${compose[@]}" ps -a
+            "${compose[@]}" logs --tail 200 api postgres
+            docker inspect infrastructure-api-1 --format '{{json .State.Health}}' || true
+            exit 1
+          fi
+
+          "${compose[@]}" up -d frontend
+
+          frontend_ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:8080/api/healthz/ready >/dev/null; then
+              frontend_ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$frontend_ready" != true ]]; then
+            "${compose[@]}" ps -a
+            "${compose[@]}" logs --tail 200 api frontend postgres
+            exit 1
+          fi
+          curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8080/api/healthz/ready >/dev/null

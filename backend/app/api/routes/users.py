@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.jwt import (
     ACCESS_TOKEN_COOKIE,
-    ACCESS_TOKEN_EXPIRE_MINUTES,
+    AUTH_SESSION_MAX_AGE_SECONDS,
     create_access_token,
     get_current_user,
 )
@@ -76,6 +76,7 @@ async def rename_my_username(
         data={
             "sub": str(user.id),
             "username": user.username,
+            "sid": current_user["session_id"],
         }
     )
     response.set_cookie(
@@ -84,7 +85,7 @@ async def rename_my_username(
         httponly=True,
         secure=settings.environment.strip().lower() not in {"development", "dev", "local", "test"},
         samesite="strict",
-        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        max_age=AUTH_SESSION_MAX_AGE_SECONDS,
         path="/",
     )
     return {
