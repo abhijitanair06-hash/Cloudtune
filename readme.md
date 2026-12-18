@@ -76,12 +76,51 @@ result.
 - Signed audio URLs and private storage credentials must never be stored in
   frontend source, Git history, or playback-sync records.
 
-### Multi-device handoff
-A follow-up branch adds one playback state per account, a short-lived device
-lease, and a **Continue here** prompt. The receiving device fetches its own
-fresh signed stream URL after the user confirms the handoff. This is under
-review in the feature branch chain and has not been merged to `main` or
-tested against the owner's live Supabase project yet.
+### Accounts, security and device continuity
+- Server-backed authentication sessions support listing active sessions,
+  revoking one session, signing out other sessions and rotating the current
+  session after a password change.
+- Password change verifies the current password, enforces password policy and
+  revokes other sessions. Email-based account recovery is not implemented yet.
+- The account security activity page records security-relevant events without
+  storing passwords, bearer tokens or raw IP addresses in event metadata.
+- A registered-device inventory supports naming and forgetting playback-sync
+  devices. Forgetting a playback-sync device is distinct from revoking its
+  authentication session.
+- Cross-device handoff uses a short-lived per-account playback lease and a
+  **Continue here** prompt. The receiving device obtains its own fresh signed
+  stream URL after the user confirms the handoff. This is merged into `main`,
+  but still needs real Android/desktop browser testing against the live
+  Supabase project.
+
+### Statistics and personal recommendations
+- Account-scoped listening statistics include listening time, completed/skipped
+  plays, daily trends, recent activity and top tracks/artists/genres.
+- Smart Crates are dynamic playlists backed by saved rules.
+- Recommendation feedback stores per-account likes/dislikes and supports undo.
+- The yearly recap is generated from recorded listening history; it does not
+  reconstruct history from before tracking was enabled.
+
+### Operations and recovery
+- `/api/healthz/live` reports process liveness without depending on external
+  services. `/api/healthz/ready` checks PostgreSQL with `SELECT 1` and verifies
+  that Supabase configuration is present; it does not prove that the Storage
+  API is reachable.
+- `backend/scripts/preflight.sh` checks production configuration before a
+  deployment. `docs/DEPLOYMENT_RUNBOOK.md` documents staging-first release and
+  rollback steps.
+- PostgreSQL backup and restore scripts use custom-format dumps, checksums and
+  a separately confirmed restore target. GitHub Actions has verified restore
+  into a second disposable PostgreSQL database.
+- `backend/scripts/prune_security_events.py` is dry-run by default; event
+  deletion requires an explicit confirmation token.
+- `backend/scripts/sweep_orphaned_storage.py` lists only old, unreferenced,
+  UUID-named CloudTune audio/artwork objects. It is dry-run by default and
+  requires an explicit confirmation token before deletion.
+
+These operational safeguards are implemented and CI-tested, but a clean
+staging restore, live Supabase recovery rehearsal, HTTPS/VPS hardening and
+production deployment have not been performed.
 
 The PWA caches the static application shell only. It intentionally does not
 cache private API responses, signed stream URLs or music files for offline use.
