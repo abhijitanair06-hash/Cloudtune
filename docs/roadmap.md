@@ -12,8 +12,10 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Authenticated song upload, streaming, metadata and owner-scoped library
 - [x] Upload validation, per-user SHA-256 duplicate detection and storage meter
 - [x] Trash, restore and permanent-delete workflows
+- [x] Production configuration preflight and staging-first deployment/rollback runbook
+- [x] PostgreSQL custom-format backup, checksum validation and disposable-database restore verification in CI
+- [ ] Rehearse restore and application rollback in a real staging environment
 - [ ] Production deployment: VPS, Docker health checks, domain, Caddy and HTTPS
-- [ ] Document and rehearse backup restoration and rollback
 
 ## 2. Player experience
 
@@ -32,7 +34,7 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Cloud-synced Favorites
 - [x] Create and delete playlists
 - [x] Add and remove tracks
-- [x] Rename playlists and reorder tracks (feature branch)
+- [x] Rename playlists and reorder tracks
 - [x] Include external Listener bookmarks as playlist metadata
 - [ ] Playlist cover selection and custom artwork
 - [x] Smart playlists with dynamic genre, artist, year, play-count, unplayed and recent-play rules
@@ -58,22 +60,26 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Playback-sync device inventory with editable browser names and forget controls
 - [x] Server-backed authentication sessions with per-browser remote sign-out
 - [x] Playback-state handoff foundation with a 45-second lease
-- [ ] Validate handoff on real Android and desktop browsers
+- [ ] Validate handoff and remote sign-out on real Android and desktop browsers with live Supabase
 - [ ] WebSocket/push updates after polling-based sync is stable
 
 ## 6. Security and operations
 
 - [x] Environment-only database and storage credentials
 - [x] Owner-scoped library and playback APIs
-- [x] Safe storage cleanup tooling and backup script foundation
-- [ ] Verify restore into a clean staging database
+- [x] Dry-run-first orphaned Supabase Storage cleanup with UUID allowlist and explicit deletion confirmation
+- [x] PostgreSQL backup/restore scripts with CI restore to a separate disposable database
+- [x] Separate liveness and readiness probes (database query + storage configuration check)
+- [x] Production preflight script and deployment/rollback runbook
 - [x] Account-scoped security-event audit log for login, session, password, device and handoff events
-- [ ] Monitoring, alerts and operational health checks
-- [ ] VPS firewall, SSH hardening and deployment runbook
+- [x] Dry-run-first audit-event retention tooling; no automatic destructive schedule
+- [ ] Verify restore and rollback in a clean staging environment
+- [ ] Monitoring, alert delivery and on-call procedures
+- [ ] VPS firewall, SSH hardening, domain and HTTPS configuration
 
 ## Current integration sequence
 
-1. Verify multi-device handoff, remote sign-out, recommendation feedback and yearly recap in real Android/desktop browsers.
-2. Add a verified email-based account recovery flow; password changes now revoke other sessions.
-3. Confirm database restore into staging and document audit-log retention/backup behavior.
-4. Deploy only after migrations, HTTPS, backups and restore tests pass.
+1. Run real Android/desktop browser checks for playback transitions, handoff, remote sign-out, PWA installation and signed Supabase streams.
+2. Rehearse PostgreSQL restore and application rollback against a clean staging environment; validate orphan cleanup against a non-production bucket before any deletion.
+3. Add a verified email-based account recovery flow.
+4. Configure monitoring/alerts, HTTPS, firewall and SSH hardening, then deploy only after staging acceptance.
