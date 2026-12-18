@@ -124,4 +124,40 @@ jobs:
             exit 1
           fi
           curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null
-          curl --fail --silent --show-error http://127.0.0.1:8080/api/healthz/ready >/dev/null
+
+          # Verify the edge-generated request ID is the same in both layers,
+          # and prove neither access log records query-string values.
+          headers_file="$(mktemp)"
+          body_file="$(mktemp)"
+          redaction_marker="cloudtune-query-redaction-probe-$RANDOM"
+          health_url="http://127.0.0.1:8080/api/healthz/ready?ci_redaction_probe=$redaction_marker"
+          curl --fail --silent --show-error \
+            --dump-header "$headers_file" \
+            --output "$body_file" \
+            "$health_url"
+
+          request_id="$(awk 'tolower($1) == "x-request-id:" { gsub("\\r", "", $2); print $2 }' "$headers_file" | tail -n 1)"
+          if [[ ! "$request_id" =~ ^[0-9a-f]{32}$ ]]; then
+            echo "API response did not include a valid request ID" >&2
+            "${compose[@]}" logs --tail 100 api frontend
+            exit 1
+          fi
+
+          api_logs="$("${compose[@]}" logs --no-color --tail 100 api)"
+          frontend_logs="$("${compose[@]}" logs --no-color --tail 100 frontend)"
+          if ! grep -Fq "request_id=$request_id" <<< "$api_logs"; then
+            echo "FastAPI logs did not contain the response request ID" >&2
+            "${compose[@]}" logs --tail 100 api
+            exit 1
+          fi
+          if ! grep -Fq "request_id=$request_id" <<< "$frontend_logs"; then
+            echo "Nginx logs did not contain the response request ID" >&2
+            "${compose[@]}" logs --tail 100 frontend
+            exit 1
+          fi
+          if grep -Fq "$redaction_marker" <<< "$api_logs$frontend_logs"; then
+            echo "A service log exposed a query-string value" >&2
+            "${compose[@]}" logs --tail 100 api frontend
+            exit 1
+          fi
+          rm -f "$headers_file" "$body_file"
