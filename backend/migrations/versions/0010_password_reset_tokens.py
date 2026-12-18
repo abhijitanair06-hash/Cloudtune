@@ -37,6 +37,18 @@ def upgrade() -> None:
         ["user_id", "used_at", "expires_at"],
         unique=False,
     )
+    op.create_index(
+        "ix_password_reset_tokens_user_created",
+        "password_reset_tokens",
+        ["user_id", "created_at"],
+        unique=False,
+    )
+    op.create_index(
+        "ix_password_reset_tokens_expires_at",
+        "password_reset_tokens",
+        ["expires_at"],
+        unique=False,
+    )
 
 
 def downgrade() -> None:
