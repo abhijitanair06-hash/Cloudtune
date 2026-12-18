@@ -170,7 +170,8 @@ jobs:
           # Run the opt-in backup service against the disposable Compose DB,
           # then verify the archive and checksum with the matching PostgreSQL client.
           "${compose[@]}" run --rm -T backup
-          backup_name="$(find "$BACKUP_HOST_DIR" -maxdepth 1 -type f -name 'cloudtune-*.dump' -printf '%f\\n' | head -n 1)"
+          backup_path="$(find "$BACKUP_HOST_DIR" -maxdepth 1 -type f -name 'cloudtune-*.dump' -print -quit)"
+          backup_name="${backup_path##*/}"
           if [[ -z "$backup_name" ]]; then
             echo "Compose backup job did not create a database archive" >&2
             exit 1
