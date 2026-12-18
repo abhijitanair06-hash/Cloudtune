@@ -90,18 +90,39 @@ jobs:
           }
           trap cleanup EXIT
 
-          "${compose[@]}" up -d --build
-          ready=false
+          # Start dependencies and API separately so a failed API healthcheck
+          # can be diagnosed before Compose blocks the frontend service.
+          "${compose[@]}" up -d --build postgres api
+
+          api_ready=false
           for attempt in $(seq 1 45); do
-            if curl --fail --silent --max-time 2  http://127.0.0.1:8080/api/healthz/ready >/dev/null; then
-              ready=true
+            if curl --fail --silent --max-time 2 http://127.0.0.1:8000/api/healthz/ready >/dev/null; then
+              api_ready=true
               break
             fi
             sleep 2
           done
-          if [[ "$ready" != true ]]; then
-            "${compose[@]}" logs --tail 100 api frontend postgres
+          if [[ "$api_ready" != true ]]; then
+            "${compose[@]}" ps -a
+            "${compose[@]}" logs --tail 200 api postgres
+            docker inspect infrastructure-api-1 --format '{{json .State.Health}}' || true
             exit 1
           fi
-          curl --fail --silent --show-error  http://127.0.0.1:8080/ >/dev/null
-          curl --fail --silent --show-error  http://127.0.0.1:8080/api/healthz/ready >/dev/null
+
+          "${compose[@]}" up -d frontend
+
+          frontend_ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:8080/api/healthz/ready >/dev/null; then
+              frontend_ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$frontend_ready" != true ]]; then
+            "${compose[@]}" ps -a
+            "${compose[@]}" logs --tail 200 api frontend postgres
+            exit 1
+          fi
+          curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null
+          curl --fail --silent --show-error http://127.0.0.1:8080/api/healthz/ready >/dev/null
