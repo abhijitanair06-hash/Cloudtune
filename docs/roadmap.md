@@ -77,7 +77,8 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Dry-run-first audit-event retention tooling; no automatic destructive schedule
 - [ ] Verify restore and rollback in a clean staging environment
 - [x] Dependency-free external synthetic monitor for liveness/readiness and latency; exits non-zero for alert integrations
-- [ ] Configure scheduled monitoring, alert delivery and on-call procedures
+- [x] Hardened one-minute systemd timer template for an independent observer host
+- [ ] Configure external alert delivery and on-call procedures
 - [ ] VPS firewall, SSH hardening, domain and HTTPS configuration
 
 ## Current integration sequence
