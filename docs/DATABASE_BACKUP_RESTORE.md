@@ -34,8 +34,9 @@ service to become healthy, and runs the same
 `backend/scripts/backup_postgres.sh` used by CI. The backup container has a
 read-only root filesystem, no Linux capabilities, no Docker socket and no
 mount of the PostgreSQL data volume. It receives the database connection
-string only to create a matching libpq connection URL, then writes the
-archive and checksum to the configured backup directory.
+credentials already configured for the bundled PostgreSQL service and a
+matching libpq URL to connect, then writes the archive and checksum to the
+configured backup directory.
 
 Add these values to the protected repository-root `.env` file:
 
