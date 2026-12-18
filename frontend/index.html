@@ -29,6 +29,19 @@
                 <button id="login-button" type="submit">ENTER CLOUDTUNE ↗</button>
             </form>
             <p id="login-message" aria-live="polite"></p>
+            <button id="forgot-password-button" class="login-text-button" type="button">FORGOT PASSWORD?</button>
+            <form id="password-reset-request-form" class="login-recovery-form" hidden>
+                <label for="password-reset-email">ACCOUNT EMAIL</label>
+                <input type="email" id="password-reset-email" placeholder="you@example.com" autocomplete="email" required>
+                <button id="password-reset-request-button" type="submit">SEND RESET LINK ↗</button>
+                <button id="password-reset-cancel" class="login-text-button" type="button">BACK TO SIGN IN</button>
+            </form>
+            <form id="password-reset-confirm-form" class="login-recovery-form" hidden>
+                <label for="password-reset-new-password">NEW PASSWORD</label>
+                <input type="password" id="password-reset-new-password" minlength="12" maxlength="128" autocomplete="new-password" required>
+                <button id="password-reset-confirm-button" type="submit">SAVE NEW PASSWORD ↗</button>
+                <button id="password-reset-again" class="login-text-button" type="button">REQUEST ANOTHER LINK</button>
+            </form>
         </div>
     </section>
 
