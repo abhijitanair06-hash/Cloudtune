@@ -15,6 +15,7 @@ __pycache__/
 *.py[cod]
 *.pyo
 .venv/
+.venv*/
 venv/
 .pytest_cache/
 .ruff_cache/
@@ -84,3 +85,8 @@ htmlcov/
 secrets/
 credentials.json
 
+
+# Local database backups (private, never commit)
+backend/backups/
+*.dump
+*.dump.sha256
