@@ -67,6 +67,43 @@ prints secret values and makes no database or service changes.
 - Preserve and securely store backups, checksums, logs and the deployed commit
   identifier for incident response.
 
+## Health and maintenance operations
+
+The API exposes two probes:
+
+- `GET /api/healthz/live`: process liveness only. It remains independent of
+  PostgreSQL and Supabase so an orchestrator does not restart a healthy process
+  solely because a dependency is temporarily unavailable.
+- `GET /api/healthz/ready`: runs `SELECT 1` against PostgreSQL and verifies
+  that the required Supabase URL/key configuration is present. This confirms
+  configuration, not end-to-end reachability of the Supabase Storage API.
+
+Audit-event retention is dry-run-first. From `backend/`, inspect the count
+before any cleanup:
+
+```bash
+python scripts/prune_security_events.py --days 365
+```
+
+Deletion requires the separate `--apply` flag and exact
+`DELETE_OLD_SECURITY_EVENTS` confirmation value. The retention period is an
+operator policy setting, not legal advice; align it with the applicable privacy
+policy and retention obligations. No automatic destructive scheduler is
+installed.
+
+Orphaned Supabase object cleanup is also dry-run-first. After taking a verified
+database backup, inspect eligible UUID-named, unreferenced objects:
+
+```bash
+python -m scripts.sweep_orphaned_storage --min-age-hours 48
+```
+
+Deletion requires both `--apply` and
+`--confirm DELETE_ORPHAN_STORAGE_OBJECTS`. Unknown-age and non-CloudTune
+objects are skipped. Validate the procedure against a staging bucket first;
+do not run the destructive form against production as part of an untested
+deployment.
+
 ## Release decision
 
 Do not deploy until the following are true:
