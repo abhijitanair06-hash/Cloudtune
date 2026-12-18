@@ -7,8 +7,11 @@ CloudTune records selected security-relevant account actions in the
 ## Recorded events
 
 The current event allowlist includes successful login, logout, remote session
-sign-out, sign-out-others, password change, playback-sync device registration,
-rename and forget, plus cross-device playback handoff.
+sign-out, sign-out-others, password change and email password reset,
+playback-sync device registration, rename and forget, plus cross-device
+playback handoff. Password-reset requests are not logged with email addresses
+or raw tokens; a successful reset records only a fixed description and the
+account ID.
 
 Each record includes:
 - The owning user account (nullable only so the log can survive account deletion).
