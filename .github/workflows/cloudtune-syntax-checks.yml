@@ -72,3 +72,39 @@ jobs:
 
       - name: Validate unprivileged Nginx configuration
         run: docker run --rm --tmpfs /tmp:rw,noexec,nosuid,size=16m --entrypoint nginx cloudtune-frontend:ci -t
+
+      - name: Smoke test the complete Compose stack
+        env:
+          POSTGRES_PASSWORD: ci-only-compose-password-123456789
+          DATABASE_URL: postgresql+asyncpg://cloudtune:ci-only-compose-password-123456789@postgres:5432/cloudtune
+          DATABASE_SSL_MODE: disable
+          JWT_SECRET_KEY: ci-only-cloudtune-test-secret-not-used-for-any-real-account-000000000000000000000000000000000000
+          CORS_ORIGINS: https://music.example.test
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_KEY: ci-only-placeholder-not-a-real-supabase-key
+        run: |
+          set -euo pipefail
+          compose=(docker compose -f infrastructure/docker-compose.yml)
+          cleanup() {
+            "${compose[@]}" down --volumes --remove-orphans
+          }
+          trap cleanup EXIT
+
+          "${compose[@]}" up -d --build
+          ready=false
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent --max-time 2 \\
+              http://127.0.0.1:8080/api/healthz/ready >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then
+            "${compose[@]}" logs --tail 100 api frontend postgres
+            exit 1
+          fi
+          curl --fail --silent --show-error \\
+            http://127.0.0.1:8080/ >/dev/null
+          curl --fail --silent --show-error \\
+            http://127.0.0.1:8080/api/healthz/ready >/dev/null
