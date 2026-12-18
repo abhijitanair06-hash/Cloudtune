@@ -107,7 +107,11 @@ def test_postgresql_schema_is_at_current_alembic_head():
     )
 
     assert {"token_hash", "created_at", "expires_at", "used_at"}.issubset(reset_columns)
-    assert "ix_password_reset_tokens_user_active" in reset_indexes
+    assert {
+        "ix_password_reset_tokens_user_active",
+        "ix_password_reset_tokens_user_created",
+        "ix_password_reset_tokens_expires_at",
+    }.issubset(reset_indexes)
     assert any(
         item.get("constrained_columns") == ["user_id"]
         and item.get("referred_table") == "users"
