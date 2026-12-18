@@ -51,6 +51,17 @@ if production and database.hostname.lower() in {"localhost", "127.0.0.1", "::1"}
     print("Production DATABASE_URL must not use a loopback host.", file=sys.stderr)
     raise SystemExit(1)
 
+database_ssl_mode = (os.getenv("DATABASE_SSL_MODE") or "auto").strip().lower()
+if database_ssl_mode not in {"auto", "require", "disable"}:
+    print("DATABASE_SSL_MODE must be auto, require or disable.", file=sys.stderr)
+    raise SystemExit(1)
+if production and database_ssl_mode == "disable" and database.hostname.lower() != "postgres":
+    print(
+        "DATABASE_SSL_MODE=disable is allowed only for the private Compose service host 'postgres'.",
+        file=sys.stderr,
+    )
+    raise SystemExit(1)
+
 jwt_secret = os.environ["JWT_SECRET_KEY"]
 if len(jwt_secret) < 64:
     print("JWT_SECRET_KEY must contain at least 64 characters.", file=sys.stderr)
