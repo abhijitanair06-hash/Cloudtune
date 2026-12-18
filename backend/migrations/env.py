@@ -2,11 +2,11 @@ import asyncio
 
 from alembic import context
 from sqlalchemy import pool
-from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from app.core.config import settings
 from app.db.database import Base
+from app.db.ssl import database_ssl_connect_args
 
 # Import every model so Alembic sees all tables during autogenerate.
 from app.models.user import User  # noqa: F401
@@ -51,10 +51,10 @@ def do_run_migrations(connection) -> None:
 
 
 async def run_migrations_online() -> None:
-    parsed_url = make_url(settings.database_url)
-    connect_args = {}
-    if parsed_url.host not in {None, "localhost", "127.0.0.1"}:
-        connect_args["ssl"] = "require"
+    connect_args = database_ssl_connect_args(
+        settings.database_url,
+        settings.database_ssl_mode,
+    )
 
     connectable = create_async_engine(
         settings.database_url,
