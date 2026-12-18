@@ -228,3 +228,15 @@ def test_auth_router_exposes_session_management_routes():
     assert ("/api/auth/sessions/{session_id}", "DELETE") in registered
     assert ("/api/auth/sessions/revoke-others", "POST") in registered
     assert ("/api/auth/logout", "POST") in registered
+
+
+
+def test_auth_router_exposes_email_password_recovery_routes():
+    registered = {
+        (route.path, method)
+        for route in router.routes
+        for method in (route.methods or set())
+    }
+
+    assert ("/api/auth/password-reset/request", "POST") in registered
+    assert ("/api/auth/password-reset/confirm", "POST") in registered
