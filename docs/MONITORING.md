@@ -53,6 +53,42 @@ timeout and an alert after two or three consecutive failures. Tune thresholds
 after observing normal staging latency. Keep the liveness and readiness results
 separate so an unavailable database is not mistaken for a crashed API process.
 
+## Install a systemd schedule on an observer host
+
+For a predictable one-minute schedule, the repository includes a hardened
+systemd service and timer. Install them on a separate monitoring/observer host,
+not on the CloudTune application host; this allows the probe to detect a full
+application-host outage.
+
+1. Copy `backend/scripts/cloudtune_monitor.py` to
+   `/opt/cloudtune-monitor/cloudtune_monitor.py` and make it root-owned and
+   readable (`chmod 755`).
+2. Create `/etc/cloudtune-monitor.env` containing only the public target:
+   `CLOUDTUNE_BASE_URL=https://music.example.com`. Set ownership to
+   `root:root` and permissions to `600`.
+3. Copy `deploy/systemd/cloudtune-monitor.service` and
+   `deploy/systemd/cloudtune-monitor.timer` into `/etc/systemd/system/`.
+4. Run:
+
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now cloudtune-monitor.timer
+   systemctl list-timers cloudtune-monitor.timer
+   journalctl -u cloudtune-monitor.service
+   ```
+
+The service runs as a transient unprivileged systemd user, has no Linux
+capabilities, uses a protected filesystem view and can only access the network
+through the standard address families required for HTTPS. A failed probe
+produces a non-zero service result and a safe JSON failure record in the
+journal.
+
+To deliver alerts outside the observer host, connect the unit's failure state
+to your existing monitoring/alert platform or add a local systemd
+`OnFailure=` drop-in for that platform. The sample intentionally does not
+choose an alert vendor or contain webhook credentials. Test the notification
+path separately before relying on it for on-call response.
+
 ## Target validation
 
 The monitor accepts HTTPS origins. Plain HTTP is accepted only for

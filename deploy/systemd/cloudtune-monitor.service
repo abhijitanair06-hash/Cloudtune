@@ -1,0 +1,34 @@
+[Unit]
+Description=CloudTune external synthetic monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/cloudtune-monitor.env
+WorkingDirectory=/opt/cloudtune-monitor
+ExecStart=/usr/bin/python3 /opt/cloudtune-monitor/cloudtune_monitor.py --timeout 5 --max-latency-ms 2000
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+
+# The monitor only makes outbound HTTPS requests and writes to the journal.
+DynamicUser=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

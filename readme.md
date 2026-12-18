@@ -122,7 +122,8 @@ result.
 - `backend/scripts/preflight.sh` checks production configuration before a
   deployment. `backend/scripts/cloudtune_monitor.py` probes public liveness and
   readiness endpoints without credentials and emits machine-readable results
-  for external alert integrations. `docs/MONITORING.md` documents usage.
+  for external alert integrations. A hardened systemd timer template supports
+  a one-minute observer schedule. `docs/MONITORING.md` documents usage.
   `docs/DEPLOYMENT_RUNBOOK.md` documents staging-first release and rollback.
 - PostgreSQL backup and restore scripts use custom-format dumps, checksums and
   a separately confirmed restore target. GitHub Actions has verified restore
