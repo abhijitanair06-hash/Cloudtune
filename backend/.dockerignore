@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv/
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+tests/
+Tests/
+backups/
+*.dump
+*.dump.sha256
+.git/
+.gitignore
