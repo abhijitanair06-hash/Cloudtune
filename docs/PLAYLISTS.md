@@ -12,6 +12,9 @@ as the source of truth after the one-time migration of older local playlists.
 - Add or remove songs from the authenticated user's own library.
 - Move a track up or down. CloudTune persists the full ordered list and renders
   the exact order returned by the API.
+- Choose or clear custom playlist artwork using a cover image from a song in
+  the same account's library. CloudTune stores only the song reference and does
+  not duplicate the image.
 - Keep Listener discoveries as separate playlist entries. These are external
   metadata/bookmarks and do not become copied or downloaded audio files.
 
@@ -27,11 +30,17 @@ Every route below requires the CloudTune authenticated session:
 - `DELETE /api/library/playlists/{playlist_id}/tracks/{song_id}` to remove
 - `PUT /api/library/playlists/{playlist_id}/tracks/order` with
   `{"song_ids":[18,12,21]}` to replace the order
+- `PUT /api/library/playlists/{playlist_id}/cover` with
+  `{"cover_song_id":18}` to select artwork, or `{"cover_song_id":null}` to clear it
 
 The reorder endpoint requires an exact permutation of the playlist's current
 song IDs. It rejects duplicates, missing tracks, extra tracks and stale orders
 with HTTP 409 rather than silently dropping or inventing entries. Positions
 are rewritten as zero-based contiguous integers.
+
+The cover endpoint accepts only an active song owned by the same account and
+requires that song to have cover artwork. Playlist payloads include a short-lived
+signed `cover_url`; the private Storage object path is never exposed.
 
 Playlist changes affect metadata only. They never move, duplicate or delete the
 stored audio objects.

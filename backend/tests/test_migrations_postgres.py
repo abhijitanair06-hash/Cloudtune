@@ -12,7 +12,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import create_async_engine
 
 
-EXPECTED_HEAD = "0010_password_reset_tokens"
+EXPECTED_HEAD = "0011_playlist_covers"
 REQUIRED_TABLES = {
     "users",
     "songs",
@@ -24,6 +24,8 @@ REQUIRED_TABLES = {
     "recommendation_feedback",
     "security_events",
     "password_reset_tokens",
+    "user_playlists",
+    "playlist_tracks",
 }
 
 
@@ -74,6 +76,23 @@ def test_postgresql_schema_is_at_current_alembic_head():
                         for item in inspect(sync_connection).get_columns("password_reset_tokens")
                     }
                 )
+                playlist_columns = await connection.run_sync(
+                    lambda sync_connection: {
+                        item["name"]
+                        for item in inspect(sync_connection).get_columns("user_playlists")
+                    }
+                )
+                playlist_indexes = await connection.run_sync(
+                    lambda sync_connection: {
+                        item["name"]
+                        for item in inspect(sync_connection).get_indexes("user_playlists")
+                    }
+                )
+                playlist_foreign_keys = await connection.run_sync(
+                    lambda sync_connection: inspect(sync_connection).get_foreign_keys(
+                        "user_playlists"
+                    )
+                )
                 return (
                     table_names,
                     revision,
@@ -82,6 +101,9 @@ def test_postgresql_schema_is_at_current_alembic_head():
                     reset_indexes,
                     reset_foreign_keys,
                     reset_columns,
+                    playlist_columns,
+                    playlist_indexes,
+                    playlist_foreign_keys,
                 )
         finally:
             await engine.dispose()
@@ -94,6 +116,9 @@ def test_postgresql_schema_is_at_current_alembic_head():
         reset_indexes,
         reset_foreign_keys,
         reset_columns,
+        playlist_columns,
+        playlist_indexes,
+        playlist_foreign_keys,
     ) = asyncio.run(inspect_schema())
 
     assert REQUIRED_TABLES.issubset(table_names)
@@ -117,4 +142,14 @@ def test_postgresql_schema_is_at_current_alembic_head():
         and item.get("referred_table") == "users"
         and item.get("options", {}).get("ondelete") == "CASCADE"
         for item in reset_foreign_keys
+    )
+
+
+    assert "cover_song_id" in playlist_columns
+    assert "ix_user_playlists_cover_song_id" in playlist_indexes
+    assert any(
+        item.get("constrained_columns") == ["cover_song_id"]
+        and item.get("referred_table") == "songs"
+        and item.get("options", {}).get("ondelete") == "SET NULL"
+        for item in playlist_foreign_keys
     )

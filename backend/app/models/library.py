@@ -34,6 +34,12 @@ class UserPlaylist(Base):
         nullable=False, index=True,
     )
     name = Column(String(80), nullable=False)
+    cover_song_id = Column(
+        Integer,
+        ForeignKey("songs.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     created_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at = Column(
         DateTime(timezone=True), nullable=False,

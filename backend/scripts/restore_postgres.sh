@@ -7,7 +7,7 @@ set -euo pipefail
 BACKUP_FILE="${BACKUP_FILE:-}"
 SOURCE_URL="${SOURCE_DATABASE_URL:-${DATABASE_URL:-}}"
 TARGET_URL="${RESTORE_DATABASE_URL:-}"
-EXPECTED_HEAD="${EXPECTED_ALEMBIC_REVISION:-0010_password_reset_tokens}"
+EXPECTED_HEAD="${EXPECTED_ALEMBIC_REVISION:-}"
 if [[ -z "$BACKUP_FILE" || ! -f "$BACKUP_FILE" ]]; then
     echo "Set BACKUP_FILE to an existing PostgreSQL custom-format dump." >&2
     exit 2
@@ -48,6 +48,21 @@ database_identity() {
 
 source_identity="$(database_identity "$PG_SOURCE_URL")"
 target_identity="$(database_identity "$PG_RESTORE_URL")"
+
+# By default, verify that the restored dump has the same Alembic revision as
+# the configured source database. This keeps the rehearsal current as the
+# migration chain evolves. EXPECTED_ALEMBIC_REVISION can still pin an explicit
+# expected revision when a deployment policy requires it.
+if [[ -z "$EXPECTED_HEAD" ]]; then
+    EXPECTED_HEAD="$(
+        psql "$PG_SOURCE_URL" -X -A -t -v ON_ERROR_STOP=1 \
+            -c "SELECT version_num FROM alembic_version;"
+    )"
+fi
+if [[ -z "$EXPECTED_HEAD" ]]; then
+    echo "Could not determine the expected Alembic revision from the source database." >&2
+    exit 2
+fi
 if [[ "$source_identity" == "$target_identity" ]]; then
     echo "Refusing to restore into the source database." >&2
     exit 2

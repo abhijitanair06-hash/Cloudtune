@@ -1,7 +1,12 @@
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from supabase import Client, create_client
+
+from app.core.config import settings
 
 from app.core.jwt import get_current_user
 from app.db.database import get_db
@@ -11,6 +16,8 @@ from app.models.song import Song
 
 
 router = APIRouter(prefix="/api/library", tags=["Cloud Library"])
+
+supabase: Client = create_client(settings.supabase_url, settings.supabase_key)
 
 
 class PlaylistCreate(BaseModel):
@@ -27,6 +34,10 @@ class PlaylistCreate(BaseModel):
 
 class PlaylistRename(PlaylistCreate):
     pass
+
+
+class PlaylistCoverUpdate(BaseModel):
+    cover_song_id: int | None = Field(default=None, ge=1)
 
 
 class PlaylistOrder(BaseModel):
@@ -140,11 +151,38 @@ async def _playlist_payload(db: AsyncSession, playlist: UserPlaylist) -> dict:
         }
         for track in listener_result.scalars().all()
     ]
+    cover_song_id = playlist.cover_song_id
+    cover_url = None
+    if cover_song_id is not None:
+        cover_result = await db.execute(
+            select(Song.cover_path).where(
+                Song.id == cover_song_id,
+                Song.uploaded_by == playlist.user_id,
+                Song.is_deleted.is_(False),
+            )
+        )
+        cover_path = cover_result.scalar_one_or_none()
+        if cover_path:
+            try:
+                signed = await asyncio.to_thread(
+                    supabase.storage.from_(settings.supabase_bucket).create_signed_url,
+                    cover_path,
+                    3600,
+                )
+                cover_url = signed.get("signedURL") or signed.get("signedUrl")
+            except Exception:
+                cover_url = None
+        else:
+            # Soft-deleted or missing cover songs should not keep stale artwork visible.
+            cover_song_id = None
+
     return {
         "id": playlist.id,
         "name": playlist.name,
         "song_ids": [int(song_id) for song_id in result.scalars().all()],
         "listener_tracks": listener_tracks,
+        "cover_song_id": int(cover_song_id) if cover_song_id is not None else None,
+        "cover_url": cover_url,
     }
 
 
@@ -277,6 +315,33 @@ async def rename_playlist(
         )
 
     playlist.name = name
+    await db.commit()
+    await db.refresh(playlist)
+    return await _playlist_payload(db, playlist)
+
+
+@router.put("/playlists/{playlist_id}/cover")
+async def update_playlist_cover(
+    playlist_id: int,
+    payload: PlaylistCoverUpdate,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Set or clear a playlist cover using artwork from this account's library."""
+    user_id = _current_user_id(current_user)
+    playlist = await _owned_playlist(db, playlist_id, user_id)
+
+    if payload.cover_song_id is None:
+        playlist.cover_song_id = None
+    else:
+        song = await _owned_song(db, payload.cover_song_id, user_id)
+        if not song.cover_path:
+            raise HTTPException(
+                status_code=400,
+                detail="Choose a library track that has cover artwork.",
+            )
+        playlist.cover_song_id = song.id
+
     await db.commit()
     await db.refresh(playlist)
     return await _playlist_payload(db, playlist)
