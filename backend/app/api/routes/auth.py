@@ -1,11 +1,10 @@
 import hashlib
-import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -41,7 +40,6 @@ router = APIRouter(
     tags=["Authentication"],
 )
 
-logger = logging.getLogger(__name__)
 PASSWORD_RESET_TOKEN_TTL = timedelta(minutes=30)
 
 
@@ -486,6 +484,13 @@ async def request_password_reset(
         return generic_response
 
     now = datetime.now(timezone.utc)
+    # Keep the token table bounded; expired/used tokens older than a week no
+    # longer have operational value and their hashes cannot authenticate.
+    await db.execute(
+        delete(PasswordResetToken).where(
+            PasswordResetToken.expires_at < now - timedelta(days=7)
+        )
+    )
     # Limit requests per account as well as by source IP. The response remains
     # generic when the account-specific ceiling has been reached.
     recent_count_result = await db.execute(
