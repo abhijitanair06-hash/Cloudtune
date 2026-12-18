@@ -36,7 +36,7 @@ this repository. It replaces the old aspirational Next.js checklist.
 - [x] Add and remove tracks
 - [x] Rename playlists and reorder tracks
 - [x] Include external Listener bookmarks as playlist metadata
-- [ ] Playlist cover selection and custom artwork
+- [x] Custom playlist covers referencing artwork already in the user's library
 - [x] Smart playlists with dynamic genre, artist, year, play-count, unplayed and recent-play rules
 
 ## 4. Discovery
