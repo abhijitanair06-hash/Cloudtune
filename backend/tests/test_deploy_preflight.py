@@ -102,7 +102,7 @@ def test_preflight_accepts_complete_optional_ssl_recovery_configuration():
 @pytest.mark.parametrize(
     "overrides",
     [
-        {"SMTP_HOST": "smtp.example.test"},
+        {"SMTP_PASSWORD": ""},
         {"SMTP_STARTTLS": "true", "SMTP_USE_SSL": "true"},
         {"SMTP_STARTTLS": "false", "SMTP_USE_SSL": "false"},
         {"PUBLIC_APP_URL": "http://localhost:5500"},
