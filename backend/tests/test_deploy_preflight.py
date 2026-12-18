@@ -63,3 +63,56 @@ def test_preflight_rejects_insecure_or_incomplete_production_configuration(key, 
     assert result.returncode != 0
     assert SECRET not in result.stdout
     assert "local-test-password" not in result.stdout
+
+
+
+def _smtp_environment():
+    environment = _valid_environment()
+    environment.update({
+        "SMTP_HOST": "smtp.example.test",
+        "SMTP_PORT": "587",
+        "SMTP_USERNAME": "cloudtune",
+        "SMTP_PASSWORD": "test-only-secret",
+        "SMTP_FROM_EMAIL": "music@example.test",
+        "SMTP_STARTTLS": "true",
+        "SMTP_USE_SSL": "false",
+        "PUBLIC_APP_URL": "https://music.example.test",
+    })
+    return environment
+
+
+def test_preflight_accepts_complete_optional_starttls_recovery_configuration():
+    result = _run(_smtp_environment())
+    assert result.returncode == 0, result.stderr + result.stdout
+    assert "preflight completed" in result.stdout.lower()
+    assert "test-only-secret" not in result.stdout
+
+
+def test_preflight_accepts_complete_optional_ssl_recovery_configuration():
+    environment = _smtp_environment()
+    environment.update({
+        "SMTP_PORT": "465",
+        "SMTP_STARTTLS": "false",
+        "SMTP_USE_SSL": "true",
+    })
+    result = _run(environment)
+    assert result.returncode == 0, result.stderr + result.stdout
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"SMTP_HOST": "smtp.example.test"},
+        {"SMTP_STARTTLS": "true", "SMTP_USE_SSL": "true"},
+        {"SMTP_STARTTLS": "false", "SMTP_USE_SSL": "false"},
+        {"PUBLIC_APP_URL": "http://localhost:5500"},
+        {"PUBLIC_APP_URL": "https://music.example.test?token=secret"},
+        {"SMTP_PORT": "not-a-port"},
+    ],
+)
+def test_preflight_rejects_incomplete_or_insecure_recovery_configuration(overrides):
+    environment = _smtp_environment()
+    environment.update(overrides)
+    result = _run(environment)
+    assert result.returncode != 0
+    assert "test-only-secret" not in result.stdout
