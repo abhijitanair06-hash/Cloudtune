@@ -32,6 +32,7 @@ services:
       ENVIRONMENT: ${ENVIRONMENT:-production}
       DEBUG: "false"
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL; for this stack use host 'postgres', not 'localhost'}
+      DATABASE_SSL_MODE: ${DATABASE_SSL_MODE:-disable}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY}
       CORS_ORIGINS: ${CORS_ORIGINS:?Set exact frontend origins}
       SUPABASE_URL: ${SUPABASE_URL:?Set SUPABASE_URL}

@@ -32,6 +32,9 @@ Required:
   `postgresql+asyncpg://cloudtune:<same-password>@postgres:5432/cloudtune`.
   The hostname is `postgres` from inside the Compose network, not
   `localhost`. URL-encode the password if it contains reserved URI characters.
+- `DATABASE_SSL_MODE`: set to `disable` for the bundled PostgreSQL container,
+  which does not enable TLS. Use `auto` or `require` only with an externally
+  managed PostgreSQL server that supports TLS.
 - `JWT_SECRET_KEY`: fresh random value of at least 64 characters.
 - `SUPABASE_URL`, `SUPABASE_KEY`: server-side credentials for the private
   Supabase Storage project.

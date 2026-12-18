@@ -72,6 +72,10 @@ For the bundled PostgreSQL service, set `DATABASE_URL` to use hostname
 `postgresql+asyncpg://cloudtune:<url-safe-password>@postgres:5432/cloudtune`.
 The password in that URL must match `POSTGRES_PASSWORD`. Do not use
 `localhost` from inside the API container.
+Set `DATABASE_SSL_MODE=disable` for the bundled Compose PostgreSQL service,
+which does not enable TLS. The backend example defaults this setting to `auto`,
+so override it in the root Compose `.env` before starting this stack. Use
+`auto` or `require` with an external PostgreSQL service that supports TLS.
 
 Run the preflight and Compose validation, then build the images. Back up the
 database before applying schema changes. Apply migrations explicitly with
