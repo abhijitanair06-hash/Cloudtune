@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from app.api.routes.library import (
     PlaylistCreate,
+    PlaylistCoverUpdate,
     PlaylistOrder,
     PlaylistRename,
     _apply_playlist_order,
@@ -71,6 +72,16 @@ def test_playlist_order_rejects_partial_or_stale_lists_without_mutating_rows(req
     assert [track.position for track in tracks] == [0, 1, 2]
 
 
+def test_playlist_cover_update_accepts_a_library_song_or_clear_request():
+    assert PlaylistCoverUpdate(cover_song_id=27).cover_song_id == 27
+    assert PlaylistCoverUpdate(cover_song_id=None).cover_song_id is None
+
+
+def test_playlist_cover_update_rejects_non_positive_song_ids():
+    with pytest.raises(ValidationError):
+        PlaylistCoverUpdate(cover_song_id=0)
+
+
 def test_library_router_registers_rename_and_reorder_routes():
     registered = {
         (route.path, method)
@@ -80,3 +91,4 @@ def test_library_router_registers_rename_and_reorder_routes():
 
     assert ("/api/library/playlists/{playlist_id}", "PATCH") in registered
     assert ("/api/library/playlists/{playlist_id}/tracks/order", "PUT") in registered
+    assert ("/api/library/playlists/{playlist_id}/cover", "PUT") in registered
