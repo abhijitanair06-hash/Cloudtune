@@ -2501,7 +2501,9 @@ function cloudTuneNormalizePlaylist(data) {
         id: String(data.id),
         name: String(data.name || "Untitled Mix"),
         songIds: Array.isArray(data.song_ids) ? data.song_ids.map(String) : [],
-        listenerTracks: Array.isArray(data.listener_tracks) ? data.listener_tracks : []
+        listenerTracks: Array.isArray(data.listener_tracks) ? data.listener_tracks : [],
+        coverSongId: data.cover_song_id != null ? String(data.cover_song_id) : null,
+        coverUrl: typeof data.cover_url === "string" ? data.cover_url : null
     };
 }
 
@@ -3113,8 +3115,16 @@ function cloudTuneRenderPlaylists() {
         card.className = "playlist-card" + (String(playlist.id) === String(cloudTuneActivePlaylistId) ? " is-selected" : "");
         const art = document.createElement("span");
         art.className = "playlist-art";
-        art.textContent = "◎";
-        art.setAttribute("aria-hidden", "true");
+        if (playlist.coverUrl) {
+            const image = document.createElement("img");
+            image.src = playlist.coverUrl;
+            image.alt = "Cover for " + playlist.name;
+            image.loading = "lazy";
+            art.appendChild(image);
+        } else {
+            art.textContent = "◎";
+            art.setAttribute("aria-hidden", "true");
+        }
         const name = document.createElement("strong");
         name.textContent = playlist.name;
         const validIds = new Set(songs.map(song => String(song.id)));
@@ -3170,6 +3180,24 @@ function cloudTuneRenderPlaylistDetail() {
     const playlist = cloudTuneReadPlaylists().find(item => String(item.id) === String(cloudTuneActivePlaylistId));
     if (!playlist) return;
     document.getElementById("playlist-detail-title").textContent = playlist.name;
+
+    const coverSelect = document.getElementById("playlist-cover-song");
+    if (coverSelect) {
+        coverSelect.replaceChildren();
+        const noCoverOption = document.createElement("option");
+        noCoverOption.value = "";
+        noCoverOption.textContent = "No custom cover";
+        coverSelect.appendChild(noCoverOption);
+
+        songs.filter(song => song.cover_url).forEach(song => {
+            const option = document.createElement("option");
+            option.value = String(song.id);
+            option.textContent = (song.title || "Untitled track") + " — " + (song.artist || "Unknown artist");
+            coverSelect.appendChild(option);
+        });
+        coverSelect.value = playlist.coverSongId || "";
+    }
+
     const songsById = new Map(songs.map(song => [String(song.id), song]));
     // Preserve the order returned by the cloud playlist instead of library order.
     const trackSongs = playlist.songIds
@@ -3319,6 +3347,37 @@ const heroPlayButton = document.getElementById("hero-play-button");
 if (heroPlayButton) heroPlayButton.addEventListener("click", () => {
     if (songs.length) playSong(0);
     else cloudTuneSetView("library");
+});
+const savePlaylistCoverButton = document.getElementById("save-playlist-cover");
+if (savePlaylistCoverButton) savePlaylistCoverButton.addEventListener("click", async () => {
+    const playlist = cloudTuneReadPlaylists().find(
+        item => String(item.id) === String(cloudTuneActivePlaylistId)
+    );
+    const coverSelect = document.getElementById("playlist-cover-song");
+    const message = document.getElementById("playlist-cover-message");
+    if (!playlist || !coverSelect) return;
+
+    savePlaylistCoverButton.disabled = true;
+    if (message) message.textContent = "Saving playlist artwork...";
+    try {
+        await intelligenceRequest(
+            "/api/library/playlists/" + encodeURIComponent(playlist.id) + "/cover",
+            {
+                method: "PUT",
+                body: JSON.stringify({
+                    cover_song_id: coverSelect.value ? Number(coverSelect.value) : null
+                })
+            }
+        );
+        await cloudTuneRefreshPlaylists();
+        if (message) message.textContent = "Playlist cover saved ✓";
+        cloudTuneSetSyncStatus("PLAYLIST COVER SAVED ✓", true);
+    } catch (error) {
+        if (message) message.textContent = "Could not save playlist cover: " + (error.message || "Try again.");
+        cloudTuneSetSyncStatus("CLOUD SYNC FAILED");
+    } finally {
+        savePlaylistCoverButton.disabled = false;
+    }
 });
 const renamePlaylistButton = document.getElementById("rename-playlist-button");
 if (renamePlaylistButton) renamePlaylistButton.addEventListener("click", () => void cloudTuneRenamePlaylist());
